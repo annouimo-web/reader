@@ -58,6 +58,7 @@ export declare function searchPaths(
 export interface Repository {
   readonly fullName: string;
   readonly defaultBranch: string;
+  readonly archived: boolean;
 }
 export interface Branch {
   readonly name: string;
@@ -75,7 +76,16 @@ export interface CommitPage {
   readonly next?: string;
 }
 
+// 可重建数据的管理入口；不包含任何用户偏好。
+// 容量由 Core 管理，优先淘汰最久未访问的内容；具体上限待验证。
+export interface Cache {
+  usage(): Promise<number>; // 估算本应用缓存字节数
+  clear(): Promise<void>;
+  clearRepository(repo: string): Promise<void>;
+}
+
 export interface Reader {
+  readonly cache: Cache;
   // 仅返回公开仓库；默认匿名请求 GitHub。
   // 普通读取优先使用已有数据，缓存缺失时获取。
   listRepositories(owner: string): Promise<readonly Repository[]>;
@@ -135,6 +145,36 @@ export interface ReviewBaseline {
   branch: string;
   commit: string;
 }
+
+// 前端保存于 localStorage，与 IndexedDB 可重建缓存分离。
+export interface Settings {
+  owners: string[];
+  hiddenRepositories: string[];
+  showArchived: boolean; // 默认 false
+  reviewBaselines: ReviewBaseline[];
+  lastReading?: ReadingState;
+}
+
+// 关注所有者后默认导入全部公开仓库；前端只处理显示例外。
+export function visibleRepositories(
+  repositories: readonly Repository[],
+  settings: Settings,
+) {
+  return repositories.filter(repo =>
+    (settings.showArchived || !repo.archived) &&
+    !settings.hiddenRepositories.includes(repo.fullName)
+  );
+}
+
+export async function clearCacheExample(reader: Reader) {
+  await reader.cache.clear();
+  // 不修改 Settings；重新获取数据后尽量恢复上次位置。
+}
+
+// 临时网络故障、限额耗尽时保留最后一次成功数据，向前端报告失败。
+// 已缓存内容可在应用可访问时继续阅读；不保证离线启动或整仓完整。
+// 确认仓库不再公开/可访问时使相关 Snapshot 失效并清除缓存；
+// 不把任意单次文件 404 或暂时请求失败直接认定为仓库不可访问。
 
 export interface FileChange {
   readonly path: string;
