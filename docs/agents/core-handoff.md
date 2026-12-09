@@ -4,7 +4,7 @@
 
 ## 入口
 
-- Reader：`annouimo-web/reader`，从 `dev/core` 最新提交出发；读 [README](../../README.md)、[AGENTS](../../AGENTS.md)、[design.md](../design.md)、[core.ts](../core.ts)。
+- Reader：`annouimo-web/reader`，从 `dev/core` 最新提交出发；读 [README](../../README.md)、[AGENTS](../../AGENTS.md)、[design.md](../design.md)、[Core 入口](../../src/index.ts)。
 - website：`annouimo-web/website`，`dev`；设计基线 [5ed19c9](https://github.com/annouimo-web/website/commit/5ed19c9b3feaad2cde116ccf2183bd2fd991e01e)，阅读真实 `src/reader`、共享组件、构建及测试，核对最新变更。
 - [组织协作约定](https://github.com/annouimo-web/.github/blob/main/docs/collaboration.md)；历史记录按需查阅，不作为当前设计。
 

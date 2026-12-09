@@ -4,12 +4,13 @@
 
 ## 当前主线
 
-website 的固定快照前端原型已得到阶段性认可，下一步建设 Core 并接入公开 GitHub 仓库，优先匿名访问，保持纯静态部署；细节随实际使用迭代。Core 初版设计阶段已完成，下一步交付实现及 website 接入；尚未启动代码开发。
+Core 通过匿名 GitHub API 读取公开仓库，按提交固定目录与正文，使用浏览器 IndexedDB 缓存公开 Git 对象。Website 维护完整阅读界面，并以 Git 提交锁定 Core 依赖。Reader 可独立构建静态产物。
 
-- [当前设计](docs/design.md) · [高层接口草案](docs/core.ts)。
-- [本阶段开发交接](docs/agents/core-handoff.md)：一次完成 Core 实现与 website 接入，交付实际预览。
+- [Core 入口](src/index.ts) · [设计边界](docs/design.md) · [开发交接](docs/agents/core-handoff.md)。
 - [前端源码](https://github.com/annouimo-web/website/tree/dev/src/reader)：website 负责全部界面、公共设计、构建及部署，本仓库负责通用 Core。
 - [开发预览](https://annouimo-web.github.io/website/reader/)（共享预览，核对[实际版本](https://annouimo-web.github.io/website/revision.txt)）。
 - [协作约定](AGENTS.md)；[历史研究记录](docs/agents/)。
 
 新版开发基线暂为 dev/core（已有 dev/native，Git 不允许同时创建 dev）；旧研究分支保留，main 暂保留旧 Claristruct 实现。
+
+Node.js 24 下运行 `npm ci`（安装并编译 TypeScript）与 `npm test`。
