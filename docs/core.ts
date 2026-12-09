@@ -2,7 +2,9 @@
  * Core 接口设计草案（非运行实现）。
  * 已确认的是职责、数据语义与调用方式；名称、签名、类型细节可随验证调整。
  * 仅支持公开仓库；初版匿名访问，不建设凭证管理或私有仓库机制。
- * 异常类型、跨仓库依赖及完整静态快照格式待定。
+ * 异常类型、实际包构建配置及完整静态快照格式待定。
+ * website 通过 npm Git 依赖固定 Reader 提交；包名暂用 @annouimo-web/reader。
+ * Core 不依赖 website，真实前端接入与浏览器测试由 website 维护。
  */
 
 export interface TreeEntry {
