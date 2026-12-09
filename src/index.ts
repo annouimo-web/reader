@@ -17,7 +17,7 @@ export interface Snapshot {
 
 export type Repository = { fullName: string; defaultBranch: string; archived: boolean };
 export type Branch = { name: string; commit: string };
-export type Commit = { sha: string; message: string };
+export type Commit = { sha: string; message: string; parents: string[]; date?: string; author?: string };
 export type FileChange = { path: string; type: 'added' | 'deleted' | 'modified'; before?: TreeEntry; after?: TreeEntry };
 
 export class GitHubError extends Error {
@@ -32,7 +32,7 @@ const ownerPattern = /^[\w-]+$/;
 const maximumBlobSize = 5 * 1024 * 1024;
 type GitRepository = { full_name: string; default_branch: string; archived: boolean; private: boolean; visibility: string };
 type GitBranch = { name: string; commit: { sha: string } };
-type GitCommit = { sha: string; commit: { message: string; tree: { sha: string } } };
+type GitCommit = { sha: string; parents: { sha: string }[]; commit: { message: string; tree: { sha: string }; committer?: { date?: string }; author?: { name?: string; date?: string } } };
 type GitTree = { truncated: boolean; tree: TreeEntry[] };
 
 export class Reader {
@@ -107,9 +107,13 @@ export class Reader {
     const repo = this.normalize(repository);
     if (!shaPattern.test(start) || !Number.isSafeInteger(page) || page < 1) throw new Error('Invalid history cursor');
     await this.publicRepository(repo);
-    return this.load(this.key(repo, 'history:' + start + ':' + page), async () => {
+    return this.load(this.key(repo, 'history:v2:' + start + ':' + page), async () => {
       const { data, next } = await this.get<GitCommit[]>('/repos/' + repo + '/commits?sha=' + start + '&per_page=25&page=' + page);
-      return { commits: data.map(item => ({ sha: item.sha, message: item.commit.message })), next: next ? page + 1 : undefined };
+      return { commits: data.map(item => {
+        if (!Array.isArray(item.parents)) throw new Error('GitHub did not return commit parents');
+        return { sha: item.sha, message: item.commit.message, parents: item.parents.map(parent => parent.sha),
+          date: item.commit.committer?.date ?? item.commit.author?.date, author: item.commit.author?.name };
+      }), next: next ? page + 1 : undefined };
     }, false, repo);
   }
 
