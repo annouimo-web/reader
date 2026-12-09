@@ -32,6 +32,17 @@ export interface Branch {
   readonly commit: string;
 }
 
+// 提交历史按需分页；从确定的起始提交浏览，避免分支更新时翻页混乱。
+// 具体分页参数、提交元数据随实际 API 验证调整。
+export interface Commit {
+  readonly sha: string;
+  readonly message: string;
+}
+export interface CommitPage {
+  readonly commits: readonly Commit[];
+  readonly next?: string;
+}
+
 export interface Reader {
   // 仅返回公开仓库；默认匿名请求 GitHub。
   // 普通读取优先使用已有数据，缓存缺失时获取。
@@ -47,6 +58,7 @@ export interface Reader {
   // ref 的具体表示及歧义处理待确定。
   resolve(repo: string, ref: string): Promise<string>;
   open(repo: string, ref: string): Promise<Snapshot>;
+  listCommits(repo: string, startCommit: string, cursor?: string): Promise<CommitPage>;
 }
 
 // 高层调用示例：调用者决定读取和刷新时机，Core 隐藏网络与缓存细节。
@@ -73,6 +85,53 @@ export async function checkUpdate(reader: Reader, snapshot: Snapshot, branch: st
 export async function acceptUpdate(reader: Reader, snapshot: Snapshot, latest: string) {
   // 用户确认后才打开新版本，前端负责恢复路径。
   return reader.open(snapshot.repository, latest);
+}
+
+// 以下状态由前端持有，而不是 Core 的全局状态。
+// branch 是追踪对象，commit 是实际阅读版本，历史阅读不改变追踪分支。
+export interface ReadingState {
+  repository: string;
+  branch: string;
+  commit: string;
+  path: string;
+}
+
+// 每个仓库/分支可在本地保存一个用户主动指定的比较基准。
+// 仅是 Git SHA，不是审核通过状态，不自动推进，不写回 GitHub。
+export interface ReviewBaseline {
+  repository: string;
+  branch: string;
+  commit: string;
+}
+
+export interface FileChange {
+  readonly path: string;
+  readonly type: "added" | "deleted" | "modified";
+  readonly before?: TreeEntry;
+  readonly after?: TreeEntry;
+}
+
+// 同仓库任意两个固定提交的净变化，不要求祖先关系。
+// 比较路径、对象类型、SHA 与 mode；目录变化可从条目派生。
+// 初版不要求重命名识别，不下载正文，不按提交逐次累加变化。
+export declare function compare(
+  baseline: Snapshot,
+  current: Snapshot,
+): readonly FileChange[];
+
+export async function reviewExample(
+  reader: Reader,
+  current: Snapshot,
+  baseline: ReviewBaseline,
+) {
+  // 基准为同一仓库中已记录的提交，不是每次重新解析的分支名。
+  if (baseline.repository !== current.repository) {
+    throw new Error("Comparison requires the same repository");
+  }
+  const before = await reader.open(current.repository, baseline.commit);
+  const changes = compare(before, current);
+  // 前端将变化映射到工程目录；仅打开变化文件时才读取相应正文。
+  return { before, current, changes };
 }
 
 /**
