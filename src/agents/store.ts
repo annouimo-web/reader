@@ -1,5 +1,5 @@
 import { ReaderCache } from './cache.js';
-import { GitHub, GitHubError, normalizeRepository, type GitRepository } from './github.js';
+import { GitHub, GitHubError, normalizeRepository } from './github.js';
 
 /** Repository-scoped cache and access epochs. Old snapshots cannot survive a confirmed revocation. */
 export class RepositoryStore {
@@ -27,26 +27,12 @@ export class RepositoryStore {
     if (this.blocked.has(repo)) throw new GitHubError('Repository is no longer publicly accessible', 404);
   }
 
-  async publicRepository(repo: string, refresh = false): Promise<void> {
-    if (!refresh) this.assertAccessible(repo);
-    await this.load(this.key(repo, 'public'), async () => {
-      try {
-        const { data } = await this.github.get<GitRepository>('/repos/' + repo);
-        if (data.private || data.visibility !== 'public') throw new GitHubError('Repository is not public', 404);
-        if (data.full_name.toLowerCase() !== repo) throw new GitHubError('Repository has moved', 404);
-      } catch (error) {
-        if (error instanceof GitHubError && [404, 410, 451].includes(error.status)) {
-          this.blocked.add(repo);
-          this.revoked.set(repo, (this.revoked.get(repo) ?? 0) + 1);
-          await this.cache.clearRepository(repo);
-        }
-        throw error;
-      }
-      this.blocked.delete(repo);
-      return true;
-    }, refresh);
-    this.assertAccessible(repo);
+  async revoke(repo:string) {
+    this.blocked.add(repo);
+    this.revoked.set(repo,(this.revoked.get(repo)??0)+1);
+    await this.cache.clearRepository(repo);
   }
+  restore(repo:string) { this.blocked.delete(repo); }
 
   async load<T>(key: string, fetch: () => Promise<T>, refresh = false, repo?: string): Promise<T> {
     const version = repo && this.revoked.get(repo);

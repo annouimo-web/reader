@@ -1,4 +1,4 @@
-import type { TreeEntry } from '../types.js';
+import type { TreeEntry, Repository, Branch, Commit } from '../types.js';
 export class GitHubError extends Error {
   constructor(message: string, readonly status: number, readonly reset?: number) {
     super(message);
@@ -20,6 +20,34 @@ export function normalizeRepository(repository: string): string {
 
 export class GitHub {
   constructor(private readonly fetcher: typeof fetch) {}
+  async repositories(owner:string):Promise<Repository[]> {
+    const data=await this.pages<GitRepository>('/users/'+owner+'/repos');
+    return data.filter(repo=>!repo.private&&repo.visibility==='public').map(repo=>({
+      fullName:repo.full_name.toLowerCase(),defaultBranch:repo.default_branch,archived:repo.archived,
+    }));
+  }
+  async repository(repo:string) {
+    return (await this.get<GitRepository>('/repos/'+repo)).data;
+  }
+  async branches(repo:string):Promise<Branch[]> {
+    return (await this.pages<GitBranch>('/repos/'+repo+'/branches'))
+      .map(branch=>({name:branch.name,commit:branch.commit.sha}));
+  }
+  async branchHead(repo:string,branch:string):Promise<string> {
+    return (await this.get<GitBranch>('/repos/'+repo+'/branches/'+encodeURIComponent(branch))).data.commit.sha;
+  }
+  async commit(repo:string,sha:string) {
+    return (await this.get<GitCommit>('/repos/'+repo+'/commits/'+sha)).data;
+  }
+  async history(repo:string,start:string,page:number):Promise<{commits:Commit[];next?:number}> {
+    const {data,next}=await this.get<GitCommit[]>('/repos/'+repo+'/commits?sha='+start+'&per_page=25&page='+page);
+    return {commits:data.map(item=>{
+      if(!Array.isArray(item.parents))throw new Error('GitHub did not return commit parents');
+      return {sha:item.sha,message:item.commit.message,parents:item.parents.map(parent=>parent.sha),
+        date:item.commit.committer?.date??item.commit.author?.date,author:item.commit.author?.name};
+    }),next:next?page+1:undefined};
+  }
+
   async get<T>(path: string): Promise<{ data: T; next: boolean }> {
     const response = await this.fetcher(api + path, {
       credentials: 'omit',
