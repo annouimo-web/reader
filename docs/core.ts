@@ -1,7 +1,8 @@
 /**
  * Core 接口设计草案（非运行实现）。
  * 已确认的是职责、数据语义与调用方式；名称、签名、类型细节可随验证调整。
- * 不在此设计认证生命周期、异常类型、跨仓库依赖或完整静态快照格式。
+ * 仅支持公开仓库；初版匿名访问，不建设凭证管理或私有仓库机制。
+ * 异常类型、跨仓库依赖及完整静态快照格式待定。
  */
 
 export interface TreeEntry {
@@ -32,6 +33,7 @@ export interface Branch {
 }
 
 export interface Reader {
+  // 仅返回公开仓库；默认匿名请求 GitHub。
   // 普通读取优先使用已有数据，缓存缺失时获取。
   listRepositories(owner: string): Promise<readonly Repository[]>;
   listBranches(repo: string): Promise<readonly Branch[]>;
@@ -40,7 +42,8 @@ export interface Reader {
   refreshRepositories(owner: string): Promise<readonly Repository[]>;
   refreshBranches(repo: string): Promise<readonly Branch[]>;
 
-  // resolve 检查远程版本；open 将分支或提交固定为一个 Snapshot。
+  // resolve 检查远程版本；open 将公开仓库的分支或提交固定为 Snapshot。
+  // 不允许借助令牌读取私有仓库；刷新确认不公开或不可访问时停止读取、清除缓存。
   // ref 的具体表示及歧义处理待确定。
   resolve(repo: string, ref: string): Promise<string>;
   open(repo: string, ref: string): Promise<Snapshot>;
@@ -80,7 +83,8 @@ export async function acceptUpdate(reader: Reader, snapshot: Snapshot, latest: s
  *
  * 可变列表/引用：读取缓存，显式刷新。
  * 不可变提交/树/blob：仓库内按 SHA 复用，不设内容有效期。
- * 私有数据必须经过权限边界，不能凭 SHA 命中绕过授权。
+ * 仓库公开性可变，不等同于 Git 对象的不可变性；不得用缓存绕过已知的访问变化。
+ * 先测匿名限额；仅当实际不足时考虑无额外权限的公开仓库只读 PAT。
  * 不预建定时器、全仓库同步、通用插件或数据源注册机制。
  *
  * 静态构建产物可以提供相同的 Snapshot 阅读能力，
