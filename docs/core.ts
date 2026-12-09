@@ -19,8 +19,40 @@ export interface Snapshot {
   readonly repository: string;
   readonly commit: string; // 固定提交，不随分支指向变化
   readonly entries: readonly TreeEntry[];
-  readFile(path: string): Promise<Uint8Array>; // 原始字节；正文按需加载
+  // 原始字节；读取前检查对象类型和大小，避免无界下载。
+  // 普通文件与符号链接内容不执行，子模块不自动展开。
+  readFile(path: string): Promise<Uint8Array>;
 }
+
+// 只解析仓库内相对路径；外部 URL、锚点交互由前端处理。
+// 路径不得逃出仓库根目录；具体 URL 编码及异常契约待实现验证。
+export declare function resolvePath(
+  fromFile: string,
+  relativePath: string,
+): string | undefined;
+
+export async function readResourceExample(snapshot: Snapshot) {
+  // Markdown 正文与引用资源必须来自同一固定提交。
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(
+    await snapshot.readFile("experiment/README.md"),
+  );
+  const path = resolvePath("experiment/README.md", "images/result.svg");
+  const image = path ? await snapshot.readFile(path) : undefined;
+  return { text, image };
+}
+
+// 文件名及路径搜索仅使用现有目录条目，不下载正文。
+export declare function searchPaths(
+  snapshot: Snapshot,
+  query: string,
+): readonly TreeEntry[];
+
+// 前端负责类型判断与安全呈现：
+// Markdown（渲染/源码）、代码和文本（高亮/纯文本）、图片（隔离显示）。
+// HTML 只读源码，SVG 不直接注入 DOM，Markdown 内嵌 HTML 安全处理。
+// PDF、其他二进制和超限文件：展示元信息及固定版本的 GitHub 入口。
+// 初版不建立全文索引，不执行仓库内容。
+// 文件大小限额按资源类型设置并验证，具体数值尚未确定。
 
 // 最小示意类型，尚非完整的 GitHub 数据契约。
 export interface Repository {
