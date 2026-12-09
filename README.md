@@ -6,7 +6,7 @@
 
 Core 通过匿名 GitHub API 读取公开仓库，按提交固定目录与正文，使用浏览器 IndexedDB 缓存公开 Git 对象。Website 维护完整阅读界面，并以 Git 提交锁定 Core 依赖。Reader 可独立构建静态产物。
 
-- [Core 入口](src/index.ts) · [设计边界](docs/design.md) · [开发交接](docs/agents/core-handoff.md)。
+- 人工阅读： [数据模型](src/types.ts) → [读取流程](src/reader.ts) → [固定快照](src/snapshot.ts) → [比较规则](src/compare.ts)。[公开入口](src/index.ts) 与 [设计边界](docs/design.md)。
 - [前端源码](https://github.com/annouimo-web/website/tree/dev/src/reader)：website 负责全部界面、公共设计、构建及部署，本仓库负责通用 Core。
 - [开发预览](https://annouimo-web.github.io/website/reader/)（共享预览，核对[实际版本](https://annouimo-web.github.io/website/revision.txt)）。
 - [协作约定](AGENTS.md)；[历史研究记录](docs/agents/)。
