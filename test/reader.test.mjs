@@ -25,13 +25,20 @@ test('public discovery, branch and commit pagination, and failed refresh preserv
       ? json([{ name: 'main', commit: { sha: commit } }], next)
       : json([{ name: 'dev/nested', commit: { sha: newer } }]);
     assert.equal(searchParams.get('sha'), commit);
-    return json([{ sha: commit, commit: { message: 'Initial' } }], first ? next : {});
+    return json(first
+      ? [{ sha: commit, parents: [{sha:newer},{sha:'3'.repeat(40)}], commit: { message: 'Merge', committer:{date:'2026-12-09T09:00:00Z'}, author:{name:'Author'} } }]
+      : [{ sha: newer, parents: [], commit: { message: 'Initial' } }], first ? next : {});
   });
   assert.deepEqual((await reader.listRepositories('example')).map(r => r.fullName), [repo, 'example/other']);
   assert.equal((await reader.listBranches(repo))[1].name, 'dev/nested');
-  assert.equal((await reader.listCommits(repo, commit)).next, 2);
+  await reader.cache.put('repo:'+repo+':history:'+commit+':1',{commits:[{sha:commit,message:'old cache'}]});
+  const history=await reader.listCommits(repo, commit);
+  assert.equal(history.next, 2);
+  assert.deepEqual(history.commits[0],{sha:commit,message:'Merge',parents:[newer,'3'.repeat(40)],date:'2026-12-09T09:00:00Z',author:'Author'});
+  assert.deepEqual((await reader.listCommits(repo, commit, 2)).commits[0].parents,[]);
   assert.equal((await reader.listCommits(repo, commit, 2)).next, undefined);
   broken = true;
+  assert.deepEqual((await reader.listCommits(repo,commit)).commits,history.commits);
   await assert.rejects(reader.listRepositories('example', true), /limit/);
   assert.equal((await reader.listRepositories('example')).length, 2);
   await assert.rejects(reader.listBranches(repo, true), /limit/);
