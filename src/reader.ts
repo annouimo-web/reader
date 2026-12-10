@@ -73,6 +73,32 @@ export class Reader {
       ()=>this.store.github.history(repo,start,page),false,repo);
   }
 
+  // 运行状态独立于固定阅读快照，不缓存、不轮询；复用认证、公开性检查与限流。
+  async repositoryActions(repository:string) {
+    const repo=normalizeRepository(repository);
+    await this.ensurePublic(repo,true);
+    try {
+      const {data}=await this.store.github.get<{workflow_runs:{id:number;name:string;head_branch:string|null;status:string;conclusion:string|null;updated_at:string}[]}>('/repos/'+repo+'/actions/runs?per_page=10');
+      return data.workflow_runs;
+    }catch(error){
+      if(error instanceof GitHubError&&error.publicDenied)await this.store.revoke(repo);
+      throw error;
+    }
+  }
+  async repositoryPages(repository:string) {
+    const repo=normalizeRepository(repository);
+    await this.ensurePublic(repo,true);
+    try {
+      const {data}=await this.store.github.get<{html_url:string;status:string|null}>('/repos/'+repo+'/pages');
+      const url=new URL(data.html_url);
+      if(!['https:','http:'].includes(url.protocol)||url.username||url.password)throw new Error('Invalid Pages URL');
+      return {url:url.href,status:data.status};
+    }catch(error){
+      if(error instanceof GitHubError&&error.publicDenied)await this.store.revoke(repo);
+      throw error;
+    }
+  }
+
   /** 公开性确认可以缓存，但显式刷新必须重新询问 GitHub。
    * 明确不可访问或仓库迁移时撤销读取、清理旧缓存；临时限流和网络错误不清缓存。
    * 撤销后的旧快照永久失效，重新确认公开后也必须重新打开。 */
