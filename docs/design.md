@@ -37,7 +37,7 @@ Core 统一按路径读取原始字节；前端决定 Markdown、代码、普通
 
 ## 工程集成
 
-Reader 提供可构建的 TypeScript 包，website 通过 npm Git 依赖固定到 Reader 的完整提交 SHA，提交对应 lockfile；验证干净安装及构建。Core 单元测试归 Reader，实际浏览器集成测试和静态构建归 website。开发期以 SHA 标识，不建设 npm Registry 或正式 Release 发布流程。Reader 不反向依赖 website，不另建测试前端。Core 已接入真实 Website 前端；阶段集成及最终回归仍需完成。早期实施过程见 [历史开发交接](agents/core-handoff.md)。
+Reader 提供可构建的 TypeScript 包，website 通过 npm Git 依赖固定到 Reader 的完整提交 SHA，提交对应 lockfile；验证干净安装及构建。Core 单元测试归 Reader，实际浏览器集成测试和静态构建归 website。开发期以 SHA 标识，不建设 npm Registry 或正式 Release 发布流程。Reader 不反向依赖 website，不另建测试前端。Core 已接入真实 Website 前端并建立 main / dev 基线，旧工程以归档标签保留；正式发布前仍需完成最终回归。早期实施过程见 [历史开发交接](agents/core-handoff.md)。
 
 ## 网站入口
 

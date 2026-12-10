@@ -7,10 +7,10 @@
 Core 通过匿名 GitHub API 读取公开仓库，按提交固定目录与正文，使用浏览器 IndexedDB 缓存公开 Git 对象。Website 维护完整阅读界面，并以 Git 提交锁定 Core 依赖。Reader 随 Website 公开站构建，不单设前端构建目标。
 
 - 人工阅读： [数据模型](src/types.ts) → [读取流程](src/reader.ts) → [固定快照](src/snapshot.ts) → [比较规则](src/compare.ts)。[公开入口](src/index.ts) 与 [设计边界](docs/design.md)。
-- [前端源码](https://github.com/annouimo-web/website/tree/8156866ec78f3ccc545c83b394b9c77411f88f21/src/public/sections/software/reader)：website 负责全部界面、公共设计、构建及部署，本仓库负责通用 Core。
+- [前端源码](https://github.com/annouimo-web/website/tree/dev/src/public/sections/software/reader)：website 负责全部界面、公共设计、构建及部署，本仓库负责通用 Core。
 - [开发预览](https://annouimo-web.github.io/website/public/software/reader/)（共享预览，核对[实际版本](https://annouimo-web.github.io/website/revision.txt)）。
 - [协作约定](AGENTS.md)；[历史研究记录](docs/agents/)。
 
-当前 Core 成果已集成至 `dev/core`，Website 当前使用的固定 Core 版本为 `1b00848`。旧 Claristruct 与 Native Reader 已决定以归档标签保留，标签创建及主线切换尚未执行。Website Reader 已合入 dev，本阶段不正式上线。
+新版 TypeScript Core 已成为 `main`，后续开发从 `dev` 开展。旧 [Claristruct](https://github.com/annouimo-web/reader/tree/archive-claristruct) 与 [Native Reader](https://github.com/annouimo-web/reader/tree/archive-native) 通过归档标签保留。Website 当前使用的固定 Core 版本为 `1b00848`；Reader 前端已合入 website/dev，本阶段不正式上线。
 
 Node.js 24 下运行 `npm ci`（安装并编译 TypeScript）与 `npm test`。
