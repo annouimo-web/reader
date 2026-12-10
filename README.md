@@ -11,6 +11,6 @@ Core 通过匿名 GitHub API 读取公开仓库，按提交固定目录与正文
 - [开发预览](https://annouimo-web.github.io/website/public/software/reader/)（共享预览，核对[实际版本](https://annouimo-web.github.io/website/revision.txt)）。
 - [协作约定](AGENTS.md)；[历史研究记录](docs/agents/)。
 
-当前 Core 阶段集成目标为 `dev/core`，`main` 暂保留旧 Claristruct 实现；新旧主线的归档与正式切换另行确认。Website 当前使用的固定 Core 版本为 `1b00848`。
+当前 Core 成果已集成至 `dev/core`，Website 当前使用的固定 Core 版本为 `1b00848`。旧 Claristruct 与 Native Reader 已决定以归档标签保留，标签创建及主线切换尚未执行。Website Reader 已合入 dev，本阶段不正式上线。
 
 Node.js 24 下运行 `npm ci`（安装并编译 TypeScript）与 `npm test`。
