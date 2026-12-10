@@ -41,7 +41,7 @@ Reader 提供可构建的 TypeScript 包，website 通过 npm Git 依赖固定�
 
 ## 网站入口
 
-Reader 是 Website 软件栏目中的通用软件，随 public 静态构建，正式路径 `/software/reader/`。软件与研究栏目按需提供项目精选列表，可直接链接成品、下载或 Reader 中的公开仓库，不另建内容导入系统。阅读入口使用 repo、branch、commit、path 查询参数；分享链接固定提交，不附带追踪分支。日常阅读不实时同步 URL。模拟设计预览单独加载，不进入正式站。
+Reader 是 Website 软件栏目中的通用软件，随 public 静态构建，正式路径 `/software/reader/`。软件栏目直接展示 Annouimo Web 与 Routilet 两个组织，研究栏目目前展示电推进研究仓库；具体样式与入口另行讨论，不另建内容导入系统。阅读入口使用 repo、branch、commit、path 查询参数；分享链接固定提交，不附带追踪分支。日常阅读不实时同步 URL。模拟设计预览单独加载，不进入正式站。
 
 ## 待定
 
