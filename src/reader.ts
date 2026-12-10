@@ -12,10 +12,15 @@ const fullSHA = /^[0-9a-f]{40}$/i;
  */
 export class Reader {
   private readonly store: RepositoryStore;
-  constructor(fetcher: typeof fetch = globalThis.fetch.bind(globalThis), cacheBytes = 32 * 1024 * 1024) {
-    this.store = new RepositoryStore(new GitHub(fetcher), cacheBytes);
+  constructor(fetcher: typeof fetch = globalThis.fetch.bind(globalThis), cacheBytes = 128 * 1024 * 1024, token = '') {
+    this.store = new RepositoryStore(new GitHub(fetcher,token), cacheBytes);
   }
   get cache() { return this.store.cache; }
+  get authenticated(){return this.store.github.authenticated;}
+  get rateLimit(){return this.store.github.rateLimit;}
+  get coolingDown(){return this.store.github.coolingDown;}
+  setToken(token:string){return this.store.github.setToken(token);}
+  refreshRateLimit(){return this.store.github.refreshRateLimit();}
 
   // 关注账户只导入公开仓库；归档和隐藏策略交给调用方。
   async listRepositories(owner: string, refresh = false): Promise<Repository[]> {
@@ -34,9 +39,14 @@ export class Reader {
   async resolveBranch(repository: string, branch: string): Promise<string> {
     const repo = normalizeRepository(repository);
     await this.ensurePublic(repo, true);
-    const head=await this.store.github.branchHead(repo,branch);
-    this.store.assertAccessible(repo);
-    return head;
+    try{
+      const head=await this.store.github.branchHead(repo,branch);
+      this.store.assertAccessible(repo);
+      return head;
+    }catch(error){
+      if(error instanceof GitHubError&&error.publicDenied)await this.store.revoke(repo);
+      throw error;
+    }
   }
 
   // 先验证访问，再取得固定提交及其完整目录，文件按需读取。
@@ -71,7 +81,7 @@ export class Reader {
     await this.store.load(this.store.key(repo,'public'),async()=>{
       try{
         const data=await this.store.github.repository(repo);
-        if(data.private||data.visibility!=='public')throw new GitHubError('Repository is not public',404);
+        if(data.private||data.visibility!=='public')throw new GitHubError('Repository is not public (404)',404);
         if(data.full_name.toLowerCase()!==repo)throw new GitHubError('Repository has moved',404);
       }catch(error){
         if(error instanceof GitHubError&&[404,410,451].includes(error.status))await this.store.revoke(repo);

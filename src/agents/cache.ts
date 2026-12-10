@@ -68,6 +68,25 @@ export class ReaderCache {
     });
   }
 
+  get capacity(){return this.limit;}
+
+  /** 统计或清理截止时刻之前最后访问的可重建对象，不修改阅读设置。 */
+  private async olderThan(cutoff:number,remove:boolean):Promise<number>{
+    if(!Number.isFinite(cutoff))throw new Error('Invalid cache cutoff');
+    const old=(row:Row)=>row.touched<cutoff;
+    return this.transaction(async store=>{
+      const rows=(await request(store.getAll())).filter(old);
+      if(remove)for(const row of rows)await request(store.delete(row.key));
+      return rows.reduce((total,row)=>total+row.size,0);
+    },()=>{
+      let bytes=0;
+      for(const [key,row] of this.memory)if(old(row)){bytes+=row.size;if(remove)this.memory.delete(key);}
+      return bytes;
+    });
+  }
+  usageBefore(cutoff:number){return this.olderThan(cutoff,false);}
+  clearBefore(cutoff:number){return this.olderThan(cutoff,true);}
+
   async usage(): Promise<number> {
     const sum = (rows: Row[]) => rows.reduce((total, item) => total + item.size, 0);
     return this.transaction(async store => sum(await request(store.getAll())), () => sum([...this.memory.values()]));

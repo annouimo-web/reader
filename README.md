@@ -4,7 +4,7 @@
 
 ## 当前主线
 
-Core 通过匿名 GitHub API 读取公开仓库，按提交固定目录与正文，使用浏览器 IndexedDB 缓存公开 Git 对象。Website 维护完整阅读界面，并以 Git 提交锁定 Core 依赖。Reader 随 Website 公开站构建，不单设前端构建目标。
+Core 通过匿名或可选 PAT 认证的 GitHub API 读取公开仓库，按提交固定目录与正文，使用浏览器 IndexedDB 缓存公开 Git 对象（默认 128 MiB，支持按最后访问时间清理）。Website 维护完整阅读界面，并以 Git 提交锁定 Core 依赖。Reader 随 Website 公开站构建，不单设前端构建目标。
 
 - 人工阅读： [数据模型](src/types.ts) → [读取流程](src/reader.ts) → [固定快照](src/snapshot.ts) → [比较规则](src/compare.ts)。[公开入口](src/index.ts) 与 [设计边界](docs/design.md)。
 - [前端源码](https://github.com/annouimo-web/website/tree/dev/src/public/sections/software/reader)：website 负责全部界面、公共设计、构建及部署，本仓库负责通用 Core。

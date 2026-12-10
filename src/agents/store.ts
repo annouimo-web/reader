@@ -36,6 +36,7 @@ export class RepositoryStore {
 
   async load<T>(key: string, fetch: () => Promise<T>, refresh = false, repo?: string): Promise<T> {
     const version = repo && this.revoked.get(repo);
+    const authentication=this.github.version;
     const check = () => {
       if (!repo) return;
       this.assertAccessible(repo);
@@ -54,7 +55,13 @@ export class RepositoryStore {
       return value;
     }
     const operation = (async () => {
-      const value = await fetch();
+      let value:T;
+      try{value=await fetch();}
+      catch(error){
+        if(repo&&authentication===this.github.version&&error instanceof GitHubError&&error.publicDenied)await this.revoke(repo);
+        throw error;
+      }
+      if(authentication!==this.github.version)throw new Error('GitHub authentication changed; retry the request');
       check();
       await this.cache.put(key, value).catch(() => {});
       check();

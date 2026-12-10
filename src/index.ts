@@ -3,4 +3,5 @@ export type { TreeEntry, Snapshot, Repository, Branch, Commit, FileChange } from
 export { Reader } from './reader.js';
 export { searchPaths, compare } from './compare.js';
 export { resolvePath } from './agents/path.js';
+export type { RateLimit } from './agents/github.js';
 export { GitHubError } from './agents/github.js';
