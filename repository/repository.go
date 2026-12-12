@@ -19,3 +19,139 @@ package repository
 // 首次下载体积和耗时以实际个人工程为准，不为尚未出现的大仓库场景增加设施。
 // 仅建设简单的远程仓库添加、切换与移除；移除时明确本地副本的处理，
 // 不涉及远程删除。具体交互由 AI 在实际窗口中自主设计并验证。
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+func Check(ctx context.Context) error {
+	s, e := (Repo{}).Run(ctx, "version")
+	var a, b int
+	fmt.Sscanf(s, "git version %d.%d", &a, &b)
+	if e != nil || a < 2 || a == 2 && b < 33 {
+		return fmt.Errorf("需要系统 Git 2.33 或更高版本，请安装后重试")
+	}
+	return nil
+}
+
+var scp = regexp.MustCompile("^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+:[^:]+$")
+
+func Remote(raw string) (string, error) {
+	v := strings.TrimSpace(raw)
+	if regexp.MustCompile("^[a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+$").MatchString(v) {
+		v = "https://github.com/" + v
+	}
+	u, err := url.Parse(v)
+	if !strings.ContainsAny(v, "\r\n\t ") && (scp.MatchString(v) || err == nil && (u.Scheme == "https" && u.User == nil || u.Scheme == "ssh" && !strings.Contains(u.User.String(), ":")) && u.Hostname() != "" && u.Path != "" && u.RawQuery == "" && u.Fragment == "") {
+		return v, nil
+	}
+	return "", fmt.Errorf("请输入 HTTPS、SSH 远程地址或 GitHub 的 owner/repo，不要包含密码")
+}
+
+const refspec = "+refs/heads/*:refs/heads/*"
+
+func Clone(ctx context.Context, root, remote string) (Repo, error) {
+	v, e := Remote(remote)
+	if e != nil {
+		return Repo{}, e
+	}
+	if e = os.MkdirAll(root, 0700); e != nil {
+		return Repo{}, e
+	}
+	dir, e := os.MkdirTemp(root, "repo-")
+	if e != nil {
+		return Repo{}, e
+	}
+	r := Repo{dir}
+	if _, e = (Repo{}).Run(ctx, "clone", "--bare", "--no-local", "--", v, dir); e == nil {
+		_, e = r.Run(ctx, "config", "remote.origin.fetch", refspec)
+	}
+	if e != nil {
+		os.RemoveAll(dir)
+		return Repo{}, e
+	}
+	return r, nil
+}
+func (r Repo) Fetch(ctx context.Context) error {
+	out, e := r.Run(ctx, "ls-remote", "--symref", "origin", "HEAD")
+	if e != nil {
+		return e
+	}
+	var head string
+	if f := strings.Fields(out); len(f) >= 3 && f[0] == "ref:" && strings.HasPrefix(f[1], "refs/heads/") {
+		head = f[1]
+	}
+	if _, e = r.Run(ctx, "fetch", "--atomic", "--prune", "--no-recurse-submodules", "origin", refspec); e != nil {
+		return e
+	}
+	if head == "" {
+		return fmt.Errorf("已更新，但远程未提供默认分支")
+	}
+	_, e = r.Run(ctx, "symbolic-ref", "HEAD", head)
+	return e
+}
+
+type Entry struct {
+	Path, Mode, ID string
+	Size           int64
+}
+
+func (r Repo) Tree(ctx context.Context, id string) (map[string]Entry, error) {
+	out, e := r.Run(ctx, "ls-tree", "-rlz", id)
+	if e != nil {
+		return nil, e
+	}
+	m := map[string]Entry{}
+	for row := range strings.SplitSeq(out, "\x00") {
+		meta, p, ok := strings.Cut(row, "\t")
+		if !ok {
+			continue
+		}
+		f := strings.Fields(meta)
+		if len(f) != 4 {
+			continue
+		}
+		n, _ := strconv.ParseInt(f[3], 10, 64)
+		m[p] = Entry{p, f[0], f[2], n}
+	}
+	return m, nil
+}
+func (r Repo) Read(ctx context.Context, f Entry, max int64) (string, error) {
+	if f.ID == "" || f.Mode == "160000" {
+		return "", fmt.Errorf("无法预览此对象")
+	}
+	if f.Size > max {
+		return "", fmt.Errorf("文件过大（%.1f MiB），请在远程查看", float64(f.Size)/1048576)
+	}
+	return r.Run(ctx, "cat-file", "blob", f.ID)
+}
+
+type Change struct{ Kind, Old string }
+
+func (r Repo) Diff(ctx context.Context, from, to string) (map[string]Change, error) {
+	m := map[string]Change{}
+	if from == "" {
+		return m, nil
+	}
+	out, e := r.Run(ctx, "diff", "--no-ext-diff", "--no-textconv", "--name-status", "-z", "-M", from, to, "--")
+	if e != nil {
+		return nil, e
+	}
+	f := strings.Split(out, "\x00")
+	for len(f) >= 3 {
+		k, p := f[0][:1], f[1]
+		f = f[2:]
+		old := p
+		if k == "R" {
+			p = f[0]
+			f = f[1:]
+		}
+		m[p] = Change{k, old}
+	}
+	return m, nil
+}

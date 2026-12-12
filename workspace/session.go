@@ -20,3 +20,100 @@ package workspace
 // 多个新增语义阶段依次切换，不将其净变化混成默认比较。
 // 不建设任意两提交比较、跨分支比较、手工基准或标记已读。
 // 没有语义标注时可比较更新前后的快照；未归纳尾部可作为临时阶段。
+import "slices"
+
+type Scene struct {
+	ID, File, Mode, Tip string
+	Open                map[string]bool
+	Y                   float64
+	X                   float32
+	Columns             map[string]float32
+	Tails               []string
+	Raw                 bool
+}
+
+func NewScene() *Scene { return &Scene{Open: map[string]bool{}, Columns: map[string]float32{}} }
+
+type Branch struct {
+	Name string
+	*Scene
+	Stages []string // latest first
+	Line   []string
+}
+
+func (b *Branch) Index() int { return slices.Index(b.Stages, b.ID) }
+func (b *Branch) Before() string {
+	i := b.Index()
+	if i >= 0 && i+1 < len(b.Stages) {
+		return b.Stages[i+1]
+	}
+	return ""
+}
+func (b *Branch) Move(dir int) bool {
+	i := b.Index()
+	if i < 0 {
+		at := slices.Index(b.Line, b.ID)
+		i = 0
+		for i < len(b.Stages) && slices.Index(b.Line, b.Stages[i]) < at {
+			i++
+		}
+		if dir < 0 {
+			i--
+		}
+	} else {
+		i += dir
+	}
+	if i < 0 || i >= len(b.Stages) {
+		return false
+	}
+	b.ID = b.Stages[i]
+	b.Mode = ""
+	return true
+}
+func (h *History) Restore(name string, s *Scene) (*Branch, bool) {
+	if s == nil {
+		s = NewScene()
+	}
+	if s.Open == nil {
+		s.Open = map[string]bool{}
+	}
+	if s.Columns == nil {
+		s.Columns = map[string]float32{}
+	}
+	b := &Branch{Name: name, Scene: s}
+	tip := h.Heads[name]
+	tails := map[string]bool{}
+	for _, id := range s.Tails {
+		tails[id] = true
+	}
+	if s.Tip != "" && s.Tip != tip {
+		tails[s.Tip] = true
+	}
+	s.Tails = nil
+	for id := tip; id != ""; {
+		c := h.ByID[id]
+		if c == nil {
+			break
+		}
+		b.Line = append(b.Line, id)
+		if tails[id] && c.Title == "" {
+			s.Tails = append(s.Tails, id)
+		}
+		if id == tip || c.Title != "" || len(c.Parents) > 1 || tails[id] {
+			b.Stages = append(b.Stages, id)
+		}
+		if len(c.Parents) == 0 {
+			break
+		}
+		id = c.Parents[0]
+	}
+	lost := s.ID != "" && !slices.Contains(b.Line, s.ID)
+	if lost || s.ID == "" {
+		s.ID = tip
+		s.Mode = ""
+	} else if s.ID == s.Tip && s.Tip != tip {
+		b.Move(-1)
+	}
+	s.Tip = tip
+	return b, lost
+}

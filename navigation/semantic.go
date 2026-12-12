@@ -15,3 +15,42 @@ package navigation
 // 允许跨目录深度及祖先与后代同时成列，按真实树边界避免重复展开。
 // 缺省或空数组回退普通语义树，无效路径、重复项不妨碍阅读。
 // 不要求关注目录另外声明 name 或 method，不规定列数上限。
+import (
+	"context"
+	"github.com/annouimo-web/reader/repository"
+	"github.com/pelletier/go-toml/v2"
+)
+
+type Info struct {
+	Name, Method string
+	Leaf         bool
+}
+type declaration struct {
+	Name, Method string
+	Leaf         bool
+	Columns      []string
+	Files        map[string]Info
+}
+type semantics map[string]declaration
+
+func parse(ctx context.Context, r repository.Repo, files map[string]repository.Entry) (semantics, error) {
+	m := semantics{}
+	if f, ok := files["semantic.toml"]; ok && f.Mode != "120000" {
+		s, e := r.Read(ctx, f, 512<<10)
+		if e != nil {
+			return nil, e
+		}
+		if e = toml.Unmarshal([]byte(s), &m); e != nil {
+			return nil, e
+		}
+	}
+	return m, nil
+}
+func (m semantics) info(p string, dir bool) Info {
+	if dir {
+		d := m[p]
+		return Info{d.Name, d.Method, d.Leaf}
+	}
+	d := m[parent(p)]
+	return d.Files[base(p)]
+}

@@ -10,3 +10,62 @@ package workspace
 // 启动或切换仓库不隐式 Fetch。远程分支删除后不另建本地归档分支。
 // 各分支独立记忆必要的阅读现场；不建立任务队列、已读基准或本地归档。
 // 默认分支优先，其余分支顺序稳定；新增与删除随远程同步，不按更新时间重排。
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+type Project struct {
+	URL, Folder, Current string
+	Scenes               map[string]*Scene
+}
+
+func (p *Project) Name() string { return strings.TrimSuffix(filepath.Base(p.URL), ".git") }
+
+type State struct {
+	Projects []*Project
+	Selected string
+	Root     string `json:"-"`
+}
+
+func Open() (*State, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return nil, err
+	}
+	root := filepath.Join(dir, "Reader")
+	s := &State{Root: root}
+	if err = os.MkdirAll(root, 0700); err != nil {
+		return nil, err
+	}
+	b, err := os.ReadFile(filepath.Join(root, "workspace.json"))
+	if os.IsNotExist(err) {
+		return s, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err = json.Unmarshal(b, s); err != nil {
+		return nil, err
+	}
+	for _, p := range s.Projects {
+		if p == nil || !strings.HasPrefix(p.Folder, "repo-") || filepath.Base(p.Folder) != p.Folder {
+			return nil, fmt.Errorf("无效仓库路径")
+		}
+	}
+	return s, nil
+}
+func (s *State) Save() error {
+	b, e := json.Marshal(s)
+	if e != nil {
+		return e
+	}
+	p := filepath.Join(s.Root, "workspace.json")
+	if e = os.WriteFile(p+".tmp", b, 0600); e != nil {
+		return e
+	}
+	return os.Rename(p+".tmp", p)
+}

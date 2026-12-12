@@ -36,3 +36,202 @@ package navigation
 // name 优先呈现，method 作为可选小字自然换行，原始路径随时可查看。
 // 真实文件增删改与语义名称、建设方式的变化分别表达，重要语义变化原位呈现新旧内容。
 // 删除节点可在比较上下文中保留旧位置和语义，不冒充当前快照仍存在的文件。
+import (
+	"context"
+	"github.com/annouimo-web/reader/repository"
+	"golang.org/x/text/collate"
+	"golang.org/x/text/language"
+	"path"
+	"regexp"
+	"slices"
+	"sort"
+	"strings"
+)
+
+type Node struct {
+	Path string
+	Info
+	Prior                                  Info
+	Change                                 repository.Change
+	Dir, Column, Semantic, Marked, Deleted bool
+	Counts                                 [3]int
+	Children                               []*Node
+}
+
+func (n *Node) Changed() bool { return n.Semantic || n.Counts != [3]int{} }
+func (n *Node) Label(raw bool) string {
+	if !raw && n.Name != "" {
+		return n.Name
+	}
+	return base(n.Path)
+}
+func parent(p string) string { return path.Dir(p) }
+func base(p string) string   { return path.Base(p) }
+
+type Snapshot struct {
+	ID, Before string
+	Nodes      map[string]*Node
+	Columns    []*Node
+	Files, Old map[string]repository.Entry
+	Warning    string
+}
+
+func Load(ctx context.Context, r repository.Repo, id, before string) (*Snapshot, error) {
+	files, e := r.Tree(ctx, id)
+	if e != nil {
+		return nil, e
+	}
+	old := map[string]repository.Entry{}
+	if before != "" {
+		old, e = r.Tree(ctx, before)
+		if e != nil {
+			return nil, e
+		}
+	}
+	changes, e := r.Diff(ctx, before, id)
+	if e != nil {
+		return nil, e
+	}
+	current, err := parse(ctx, r, files)
+	prior, oldErr := parse(ctx, r, old)
+	t := &Snapshot{ID: id, Before: before, Nodes: map[string]*Node{}, Files: files, Old: old}
+	if err != nil || oldErr != nil {
+		t.Warning = "semantic.toml 无法解析或读取，已停用语义比较"
+	}
+	var add func(string, bool) *Node
+	add = func(p string, dir bool) *Node {
+		if n := t.Nodes[p]; n != nil {
+			return n
+		}
+		n := &Node{Path: p, Dir: dir, Change: changes[p]}
+		t.Nodes[p] = n
+		if p != "." {
+			up := add(parent(p), true)
+			up.Children = append(up.Children, n)
+		}
+		return n
+	}
+	root := add(".", true)
+	for p := range files {
+		add(p, false)
+	}
+	// Deleted descendants cannot live below a file which replaced a directory.
+	for p, ch := range changes {
+		if ch.Kind == "D" {
+			q := parent(p)
+			for q != "." && files[q].ID == "" {
+				q = parent(q)
+			}
+			if q == "." && t.Nodes[p] == nil {
+				add(p, false)
+			}
+		}
+	}
+	t.Columns = []*Node{root}
+	root.Column = true
+	for _, p := range current["."].Columns {
+		if n := t.Nodes[p]; n != nil && n.Dir && !n.Column && hasCurrent(n, files) {
+			n.Column = true
+			t.Columns = append(t.Columns, n)
+		}
+	}
+	cmp := collate.New(language.Und, collate.Numeric, collate.IgnoreCase)
+	var visit func(*Node)
+	visit = func(n *Node) {
+		p := n.Path
+		n.Deleted = p != "." && files[p].ID == ""
+		if n.Dir {
+			n.Deleted = p != "."
+		}
+		for _, c := range n.Children {
+			visit(c)
+			if !c.Deleted {
+				n.Deleted = false
+			}
+			n.Marked = n.Marked || c.Marked
+			n.Semantic = n.Semantic || c.Semantic
+			for i, v := range c.Counts {
+				n.Counts[i] += v
+			}
+		}
+		n.Info = current.info(p, n.Dir)
+		q := p
+		if n.Change.Kind == "R" {
+			q = n.Change.Old
+		}
+		n.Prior = prior.info(q, n.Dir)
+		if n.Deleted {
+			n.Info = n.Prior
+		}
+		if before != "" && t.Warning == "" && !n.Deleted && n.Change.Kind != "A" && n.Info != n.Prior {
+			n.Semantic = true
+		} else {
+			n.Prior = n.Info
+		}
+		n.Marked = n.Marked || n.Info != (Info{}) || n.Column
+		switch n.Change.Kind {
+		case "A":
+			n.Counts[0]++
+		case "D":
+			n.Counts[2]++
+		case "":
+		default:
+			n.Counts[1]++
+		}
+		sort.Slice(n.Children, func(i, j int) bool {
+			a, b := n.Children[i], n.Children[j]
+			x, y := priority(a), priority(b)
+			if x != y {
+				return x < y
+			}
+			v := cmp.CompareString(a.Path, b.Path)
+			if v == 0 {
+				return a.Path < b.Path
+			}
+			return v < 0
+		})
+	}
+	visit(root)
+	return t, nil
+}
+func hasCurrent(n *Node, m map[string]repository.Entry) bool {
+	if !n.Dir {
+		return m[n.Path].ID != ""
+	}
+	return slices.ContainsFunc(n.Children, func(c *Node) bool { return hasCurrent(c, m) })
+}
+func priority(n *Node) int {
+	p := strings.ToLower(base(n.Path))
+	if strings.HasPrefix(p, "readme.") {
+		return 0
+	}
+	if p == "design.md" || p == "architecture.md" {
+		return 1
+	}
+	if p == "agents.md" {
+		return 2
+	}
+	if strings.HasPrefix(p, "main.") {
+		return 3
+	}
+	if n.Dir {
+		return 4
+	}
+	return 5
+}
+
+var secondary = regexp.MustCompile(`^(go\.(mod|sum|work)|package(-lock)?\.json|pyproject\.toml|cargo\.toml|.*\.lock|makefile|dockerfile|license.*|changelog.*|.*\.config\..*|tsconfig.*\.json|\..+|.*\.min\.(js|css))$`)
+
+func (n *Node) Compact(active string) bool {
+	if n.Path == "semantic.toml" || n.Path == "commits.toml" {
+		return true
+	}
+	if n.Marked || n.Changed() || n.Path == active || strings.HasPrefix(active, n.Path+"/") {
+		return false
+	}
+	p := strings.ToLower(base(n.Path))
+	if n.Dir {
+		return strings.Contains(" .github .vscode archive records vendor third_party node_modules dist build target assets icons fonts images fixtures snapshots testdata examples notes cache generated ", " "+p+" ")
+	}
+	return secondary.MatchString(p)
+}

@@ -12,3 +12,102 @@ package repository
 // 不为同步远程分支而强制清除 Git 中已经存在的不可达对象。
 // 通过参数调用，不拼接 Shell 命令。处理必要的取消、错误与安全边界；
 // 不执行仓库内容，也不启用不必要的外部差异程序或过滤器。
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"strconv"
+	"strings"
+)
+
+type Repo struct{ Dir string }
+
+func (r Repo) command(ctx context.Context, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "protocol.ssh.allow=always", "-c", "gc.auto=0", "--no-replace-objects"}, args...)...)
+	cmd.Dir = r.Dir
+	for _, v := range os.Environ() {
+		if !strings.HasPrefix(v, "GIT_") {
+			cmd.Env = append(cmd.Env, v)
+		}
+	}
+	cmd.Env = append(cmd.Env, "GIT_TERMINAL_PROMPT=0", "LC_ALL=C")
+	return cmd
+}
+func (r Repo) Run(ctx context.Context, args ...string) (string, error) {
+	cmd := r.command(ctx, args...)
+	var errbuf bytes.Buffer
+	cmd.Stderr = &errbuf
+	b, e := cmd.Output()
+	if e != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		return "", fmt.Errorf("Git %s: %w %s", args[0], e, strings.TrimSpace(errbuf.String()))
+	}
+	return string(b), nil
+}
+
+// Batch reads avoid spawning one Git process per historical annotation.
+func (r Repo) Markers(ctx context.Context) (map[string]string, error) {
+	out, err := r.Run(ctx, "log", "--branches", "--full-history", "--sparse", "--diff-merges=first-parent", "--no-renames", "--raw", "--no-abbrev", "--format=%H", "--", "commits.toml")
+	if err != nil {
+		return nil, err
+	}
+	var ids, objects []string
+	var id string
+	for line := range strings.Lines(out) {
+		f := strings.Fields(line)
+		if len(f) == 1 {
+			id = f[0]
+		}
+		if len(f) >= 5 && strings.HasPrefix(f[0], ":") && strings.HasPrefix(f[1], "100") {
+			ids = append(ids, id)
+			objects = append(objects, f[3])
+		}
+	}
+	m := map[string]string{}
+	if len(ids) == 0 {
+		return m, nil
+	}
+	cmd := r.command(ctx, "cat-file", "--batch")
+	cmd.Stdin = strings.NewReader(strings.Join(objects, "\n") + "\n")
+	pipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err = cmd.Start(); err != nil {
+		return nil, err
+	}
+	defer func() { pipe.Close(); cmd.Wait() }()
+	rd := bufio.NewReader(pipe)
+	for _, key := range ids {
+		line, e := rd.ReadString('\n')
+		if e != nil {
+			return nil, e
+		}
+		f := strings.Fields(line)
+		if len(f) != 3 {
+			return nil, fmt.Errorf("无法读取阶段标注")
+		}
+		n, e := strconv.ParseInt(f[2], 10, 64)
+		if e != nil || n < 0 {
+			return nil, fmt.Errorf("无效 Git 对象")
+		}
+		if n > 262144 {
+			if _, e = io.CopyN(io.Discard, rd, n+1); e != nil {
+				return nil, e
+			}
+			continue
+		}
+		b := make([]byte, n+1)
+		if _, e = io.ReadFull(rd, b); e != nil {
+			return nil, e
+		}
+		m[key] = string(b[:n])
+	}
+	return m, nil
+}

@@ -30,6 +30,7 @@ name = "阅读工作区"
 files."workspace.go" = { name = "阅读来源与持久状态" }
 files."session.go" = { name = "独立分支阅读现场", method = "相邻语义阶段比较与恢复" }
 files."history.go" = { name = "语义提交历史", method = "真实多分支 Git 图 + commits.toml 语义标注" }
+files."history_test.go" = { name = "分叉、合并与阶段恢复测试" }
 
 ["ui"]
 name = "原生界面"

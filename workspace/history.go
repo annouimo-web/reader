@@ -24,3 +24,156 @@ package workspace
 // 无语义标记的新尾部可以作为临时阶段，原始提交仍直接可访问。
 // 合并边界、首节点及非快进更新的具体推导须用真实 Git 历史验证。
 // 分支名与当前阶段共同表达工作方向和进展，不另建 branches.toml。
+import (
+	"context"
+	"fmt"
+	"github.com/annouimo-web/reader/repository"
+	"github.com/pelletier/go-toml/v2"
+	"strings"
+)
+
+type Commit struct {
+	ID, Subject, Date, Title, Summary string
+	Parents, Heads                    []string
+}
+
+func (c *Commit) Label() string {
+	if c.Title != "" {
+		return c.Title
+	}
+	if c.Subject != "" {
+		return c.Subject
+	}
+	return c.ID[:8]
+}
+
+type History struct {
+	Order    []*Commit
+	ByID     map[string]*Commit
+	Branches []string
+	Heads    map[string]string
+	Warning  string
+}
+
+func Load(ctx context.Context, r repository.Repo) (*History, error) {
+	refs, e := r.Run(ctx, "for-each-ref", "--format=%(refname:strip=2) %(objectname)", "refs/heads")
+	if e != nil {
+		return nil, e
+	}
+	h := &History{ByID: map[string]*Commit{}, Heads: map[string]string{}}
+	head, _ := r.Run(ctx, "symbolic-ref", "HEAD")
+	def := strings.TrimPrefix(strings.TrimSpace(head), "refs/heads/")
+	for row := range strings.Lines(refs) {
+		name, id, _ := strings.Cut(strings.TrimSpace(row), " ")
+		h.Heads[name] = id
+		if name == def {
+			h.Branches = append([]string{name}, h.Branches...)
+		} else {
+			h.Branches = append(h.Branches, name)
+		}
+	}
+	if len(h.Heads) == 0 {
+		return h, fmt.Errorf("远程没有可读分支")
+	}
+	if h.Heads[def] == "" {
+		h.Warning = "默认分支不可用，已选择 " + h.Branches[0]
+	}
+	out, e := r.Run(ctx, "log", "--branches", "--topo-order", "--no-show-signature", "--format=%H%x09%P%x09%cs%x09%s")
+	if e != nil {
+		return nil, e
+	}
+	markers, e := r.Markers(ctx)
+	if e != nil {
+		return nil, e
+	}
+	for row := range strings.Lines(out) {
+		f := strings.SplitN(strings.TrimSuffix(row, "\n"), "\t", 4)
+		if len(f) != 4 {
+			continue
+		}
+		c := &Commit{ID: f[0], Parents: strings.Fields(f[1]), Date: f[2], Subject: f[3]}
+		if v, ok := markers[c.ID]; ok {
+			var a struct{ Title, Summary string }
+			if toml.Unmarshal([]byte(v), &a) == nil && strings.TrimSpace(a.Title) != "" {
+				c.Title = strings.TrimSpace(a.Title)
+				c.Summary = a.Summary
+			}
+		}
+		h.Order = append(h.Order, c)
+		h.ByID[c.ID] = c
+	}
+	for _, b := range h.Branches {
+		c := h.ByID[h.Heads[b]]
+		if c == nil {
+			return nil, fmt.Errorf("无法读取分支 %s", b)
+		}
+		c.Heads = append(c.Heads, b)
+	}
+	return h, nil
+}
+
+// Lanes carry unresolved parent IDs down to their actual row. Every parent,
+// including one already pending on another lane, gets an edge.
+type Edge struct{ From, To int }
+type Row struct {
+	*Commit
+	Lane  int
+	Edges []Edge
+}
+
+func (h *History) Graph() []Row {
+	var lanes []string
+	var rows []Row
+	for _, c := range h.Order {
+		lane := -1
+		for i, id := range lanes {
+			if id == c.ID {
+				lane = i
+				break
+			}
+		}
+		if lane < 0 {
+			lane = len(lanes)
+			lanes = append(lanes, c.ID)
+		}
+		row := Row{Commit: c, Lane: lane}
+		for i, id := range lanes {
+			if i != lane && id != "" {
+				row.Edges = append(row.Edges, Edge{i, i})
+			}
+		}
+		lanes[lane] = ""
+		for _, p := range c.Parents {
+			j := -1
+			for k, id := range lanes {
+				if id == p {
+					j = k
+					break
+				}
+			}
+			if j < 0 {
+				if lanes[lane] == "" {
+					j = lane
+				} else {
+					for k, id := range lanes {
+						if id == "" {
+							j = k
+							break
+						}
+					}
+				}
+				if j < 0 {
+					j = len(lanes)
+					lanes = append(lanes, "")
+				}
+				lanes[j] = p
+			}
+			row.Edges = append(row.Edges, Edge{lane, j})
+		}
+		for len(lanes) > 0 && lanes[len(lanes)-1] == "" {
+			lanes = lanes[:len(lanes)-1]
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
