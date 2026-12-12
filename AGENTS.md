@@ -2,7 +2,7 @@
 
 遵循[通用 AI 协作约定](https://github.com/Annouimo/knowledge/blob/main/AGENTS.md)和[组织级协作约定](https://github.com/annouimo-web/.github/blob/main/docs/collaboration.md)。[组织架构总纲](https://github.com/annouimo-web/.github/blob/main/docs/architecture.md)中的 Reader Web 职责描述对应旧主线；本分支按已确认的原生化方向建设，正式接管时再同步跨工程职责。
 
-- 语义树和源码注释表达已确认的设计，不是要求机械保持文件数量或预先规定全部实现。将设计逐步落实为可运行代码，保留必要的设计理由；不重复维护平行接口草案。不再设置 agents/ 专用目录，也不按人与 AI 的分工组织工程文件；必要研究材料按实际工程职责保存，临时材料不必纳入正式仓库。本仓库此项取舍优先于通用约定中的 agents/ 目录规则。
+- 语义树和源码注释表达已确认的设计，不是要求机械保持文件数量或预先规定全部实现。将设计逐步落实为可运行代码，保留必要的设计理由；不重复维护平行接口草案。临时研究材料不必纳入正式仓库。
 - 形成有独立阅读价值的阶段成果时，在同一提交中更新根目录 commits.toml，表达真实成果及其意义；只保留当前节点，不逐提交标注，不追加历史列表或填写自身 SHA。普通提交不必修改该文件。
 - 原生版是后继实现，不以 Web 兼容为目标。旧版只作产品与研究参考；不建设平行 Git 设施或 WebView。保持精简，优先使用成熟工具已有能力。
 - 自主完成普通技术选型、实现、测试与视觉优化。实际使用 MyGo Skills、自动化操作、截图和必要的 UI 测试验证成果，而非仅检查编译。只有改变核心产品设计、数据契约或重要工程边界才提交人工讨论；不要求人工逐项审批界面细节。
@@ -14,5 +14,5 @@
 
 ## 历史参考
 
-- [旧版 Core 与第一阶段调研](https://github.com/annouimo-web/reader/tree/b4e0bf8bc49f23f20d550c283284d45f96d13c22)：[research.md](https://github.com/annouimo-web/reader/blob/b4e0bf8bc49f23f20d550c283284d45f96d13c22/docs/agents/research.md)、[decisions.md](https://github.com/annouimo-web/reader/blob/b4e0bf8bc49f23f20d550c283284d45f96d13c22/docs/agents/decisions.md)。其中 TypeScript Core 迁移、双实现并存及浏览器缓存等建议已被后续原生化方向取代；实测结果仍可参考。
+- [旧版 Core 与第一阶段调研](https://github.com/annouimo-web/reader/tree/b4e0bf8bc49f23f20d550c283284d45f96d13c22)：[research.md](https://github.com/annouimo-web/reader/blob/b4e0bf8bc49f23f20d550c283284d45f96d13c22/docs/agents/research.md)、[decisions.md](https://github.com/annouimo-web/reader/blob/b4e0bf8bc49f23f20d550c283284d45f96d13c22/docs/agents/decisions.md)。历史调研中的产品规则、技术版本及迁移建议只作参考；与本分支当前源码注释、语义格式及协作约定不一致时，以当前设计为准。实测结果仍可作为对照。
 - [旧版真实界面](https://github.com/annouimo-web/website/tree/8fc8686/src/public/sections/software/reader)：用于理解已形成的阅读体验与产品取舍，不作为逐项复刻要求。
