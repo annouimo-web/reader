@@ -1,9 +1,10 @@
 # 补充真实 Git 文件树；未标注的文件仍以真实结构为准。
-# name 表示职责，method 表示关键建设方式。
+# name 表示职责，method 表示关键建设方式，columns 表示从左到右的关注目录。
 
 ["."]
 name = "Reader"
 method = "Go + MyGo 原生 UI + 系统 Git"
+columns = ["repository", "navigation", "reading", "workspace", "ui"]
 files."main.go" = { name = "应用入口" }
 files."commits.toml" = { name = "当前语义提交", method = "阶段成果描述，历史由 Git 保存" }
 
