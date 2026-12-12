@@ -9,6 +9,7 @@ package main
 import (
 	reader "github.com/annouimo-web/reader/ui"
 	"github.com/egoist/mygo"
+	_ "github.com/egoist/mygo/locales/zh-Hans"
 	_ "github.com/egoist/mygo/plugins/automation"
 	"github.com/egoist/mygo/ui"
 	"log"
@@ -16,6 +17,7 @@ import (
 )
 
 func main() {
+	mygo.App.SetLanguages("zh-Hans")
 	mygo.App.WhenReady(func() {
 		a := reader.New()
 		w := mygo.NewWindow(mygo.WindowOptions{Title: "Reader", MinWidth: 780, MinHeight: 460, Width: 1360, Height: 820, Content: ui.View(a.View)})

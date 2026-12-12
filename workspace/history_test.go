@@ -167,3 +167,58 @@ func TestReplacedPaths(t *testing.T) {
 		t.Fatal(deleted)
 	}
 }
+
+func TestGraphTracksEveryParent(t *testing.T) {
+	// A three-parent merge, a separate head, then shared ancestors.
+	h := History{Order: []*Commit{
+		{ID: "tip", Parents: []string{"a", "b", "c"}},
+		{ID: "other", Parents: []string{"b", "c"}},
+		{ID: "a", Parents: []string{"d"}},
+		{ID: "b", Parents: []string{"d", "e"}},
+		{ID: "c", Parents: []string{"e"}},
+		{ID: "d", Parents: []string{"root"}},
+		{ID: "e", Parents: []string{"root"}},
+		{ID: "root"},
+	}}
+	lanes := map[int]string{}
+	for _, r := range h.Graph() {
+		incoming := lanes[r.Lane]
+		if r.Incoming != (incoming != "") || incoming != "" && incoming != r.ID {
+			t.Fatal(r.ID, lanes)
+		}
+		next := map[int]string{}
+		parent := 0
+		for _, e := range r.Edges {
+			id := lanes[e.From]
+			if e.From == r.Lane {
+				id = r.Parents[parent]
+				parent++
+			}
+			if id == "" || next[e.To] != "" && next[e.To] != id {
+				t.Fatal("wrong lane", r.ID, e)
+			}
+			next[e.To] = id
+		}
+		if parent != len(r.Parents) {
+			t.Fatal("lost edge", r.ID)
+		}
+		lanes = next
+	}
+	if len(lanes) != 0 {
+		t.Fatal(lanes)
+	}
+}
+
+func TestNavigationCopy(t *testing.T) {
+	b := &Branch{Scene: NewScene(), Stages: []string{"now", "earlier"}}
+	b.ID = "now"
+	b.Open["folder"] = true
+	b.Columns["folder"] = 31
+	pending := b.Copy()
+	pending.Move(1)
+	pending.Open["folder"] = false
+	pending.Columns["folder"] = 0
+	if b.ID != "now" || !b.Open["folder"] || b.Columns["folder"] != 31 {
+		t.Fatal("pending move changed visible scene")
+	}
+}

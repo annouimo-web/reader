@@ -51,3 +51,29 @@ func TestWorkspace(t *testing.T) {
 		t.Fatal(tt.Untracked(), tt.StaticEffects())
 	}
 }
+
+func TestColumnBudget(t *testing.T) {
+	scene := &workspace.Branch{Scene: workspace.NewScene()}
+	branch := func(p string) *navigation.Node {
+		return &navigation.Node{Dir: true, Path: p, Marked: true, Children: []*navigation.Node{{Path: p + "/f", Info: navigation.Info{Method: "解释一行"}, Prior: navigation.Info{Method: "解释一行"}}}}
+	}
+	a, b, c := branch("a"), branch("b"), branch("c")
+	b.Counts[1] = 1
+	c.Counts[0] = 1
+	c.Leaf = true
+	c.Prior = c.Info
+	root := &navigation.Node{Dir: true, Path: ".", Children: []*navigation.Node{a, b, c}}
+	open := expansion(root, scene, 260, 145)
+	if open[a] || !open[b] || open[c] {
+		t.Fatalf("priority %v", open)
+	}
+	scene.Open["b"] = false
+	scene.Open["c"] = true
+	open = expansion(root, scene, 200, 80)
+	if open[b] || !open[c] {
+		t.Fatal("manual choice lost")
+	}
+	if wrapped("长说明 mixed 需要换行", 12, 45) <= wrapped("长说明 mixed 需要换行", 12, 300) {
+		t.Fatal("wrapping ignored")
+	}
+}

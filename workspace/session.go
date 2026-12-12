@@ -22,7 +22,10 @@ package workspace
 // 多个新增语义阶段依次切换，不将其净变化混成默认比较。
 // 不建设任意两提交比较、跨分支比较、手工基准或标记已读。
 // 没有语义标注时可比较更新前后的快照；未归纳尾部可作为临时阶段。
-import "slices"
+import (
+	"maps"
+	"slices"
+)
 
 type Scene struct {
 	Previous, Side      bool
@@ -124,3 +127,12 @@ func (h *History) Restore(name string, s *Scene) (*Branch, bool) {
 	s.Tip = tip
 	return b, lost
 }
+
+func (s *Scene) Clone() *Scene {
+	v := *s
+	v.Tails = slices.Clone(s.Tails)
+	v.Open = maps.Clone(s.Open)
+	v.Columns = maps.Clone(s.Columns)
+	return &v
+}
+func (b *Branch) Copy() *Branch { v := *b; v.Scene = b.Scene.Clone(); return &v }

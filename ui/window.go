@@ -65,7 +65,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"math"
 	"os"
-	"strings"
+
 	"time"
 )
 
@@ -140,6 +140,7 @@ func (a *App) View() {
 					} else {
 						a.overview(c)
 					}
+					a.dx, a.dy = 0, 0
 				}
 			})
 		})
@@ -147,14 +148,14 @@ func (a *App) View() {
 	a.ctx.After(0, a.start)
 }
 func (a *App) bar(c palette) {
-	ui.Row().Style(s.Height(68), s.NoShrink(true), s.Padding(8, 14), s.Align(s.Center), s.Gap(14), s.Background(c.paper), s.BorderWidth(0, 0, 1, 0), s.BorderColor(c.line)).Children(func() {
+	ui.Row().Style(s.Height(46), s.NoShrink(true), s.Padding(4, 10), s.Align(s.Center), s.Gap(9), s.Background(c.paper), s.BorderWidth(0, 0, 1, 0), s.BorderColor(c.line)).Children(func() {
 		name := "Reader"
 		if a.project != nil {
 			name = a.project.Name()
 		}
-		row("选择仓库", a.manage, c).Style(s.NoShrink(true), s.MaxWidth(230)).Children(func() {
-			logo(25, c)
-			label(name, 16, c.ink).Style(s.FontWeight(650), s.MaxLines(1)).Tooltip(name)
+		row("选择仓库", a.manage, c).Style(s.NoShrink(true), s.MaxWidth(func() float32 { return min(230, a.ctx.Size().Get().Width*.21) })).Children(func() {
+			logo(20, c)
+			label(name, 14, c.ink).Style(s.FontWeight(650), s.MaxLines(1)).Tooltip(name)
 			chevron(false, false, c.muted)
 		})
 		ui.Box().Style(s.Width(1), s.Height(26), s.Background(c.line))
@@ -162,10 +163,10 @@ func (a *App) bar(c palette) {
 			for _, b := range a.branches {
 				selected := b == a.branch
 				ink, sub := c.ink, c.muted
-				el := ui.Row().Style(s.Width(func() float32 { return min(350, max(240, (a.ctx.Size().Get().Width-396)/float32(len(a.branches)))) }), s.Height(50), s.NoShrink(true), s.Align(s.Center), s.Radius(8), s.Gap(3))
+				el := ui.Row().Style(s.Width(func() float32 { return min(430, max(264, (a.ctx.Size().Get().Width-340)/float32(len(a.branches)))) }), s.Height(36), s.NoShrink(true), s.Align(s.Center), s.Radius(8), s.Gap(3))
 				if selected {
 					ink = c.accent
-					sub = c.accent
+					sub = c.muted
 					el.Style(s.Background(c.tint))
 				}
 				el.ContextMenu(func(m *ui.Menu) {
@@ -175,16 +176,14 @@ func (a *App) bar(c palette) {
 				el.Children(func() {
 					title := a.title(b)
 					row(b.Name, func() {
-						if selected {
+						if selected && a.pending == nil {
 							a.historyPanel()
 						} else {
 							a.switchTo(b)
 						}
 					}, c).Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(4, 10)).Tooltip(b.Name + " · " + title + "\n" + a.history.ByID[b.ID].Summary).Children(func() {
-						ui.Column().Style(s.Grow(1), s.Gap(2), s.MinWidth(0)).Children(func() {
-							label(b.Name, 12, sub).Style(s.MaxLines(1), s.FontWeight(600))
-							label(title, 13, ink).Style(s.MaxLines(1), s.FontWeight(550))
-						})
+						label(b.Name, 12, sub).Style(s.MaxLines(1), s.MaxWidth(113), s.NoShrink(true))
+						label(title, 13, ink).Style(s.Grow(1), s.MinWidth(0), s.MaxLines(1), s.FontWeight(600))
 					})
 					if selected {
 						ui.Column().Style(s.Width(27), s.Padding(0, 3, 0, 0)).Children(func() {
@@ -193,7 +192,7 @@ func (a *App) bar(c palette) {
 								dir  int
 							}{{"上一阶段", 1}, {"下一阶段", -1}} {
 								end := b.Index() >= 0 && (b.Index()+v.dir < 0 || b.Index()+v.dir >= len(b.Stages))
-								row(v.name, func() { a.move(0, v.dir) }, c).Disabled(end).Style(s.Height(22), s.Padding(0), s.Justify(s.Center)).Tooltip(v.name).Children(func() {
+								row(v.name, func() { a.move(0, v.dir) }, c).Disabled(func() bool { return end && a.status.Get() == "" }).Style(s.Height(17), s.Padding(0), s.Justify(s.Center)).Tooltip(v.name).Children(func() {
 									chevron(v.dir > 0, false, c.accent)
 								})
 							}
@@ -201,12 +200,18 @@ func (a *App) bar(c palette) {
 					}
 				})
 				if selected {
-					a.ctx.After(time.Millisecond, func() { el.ScrollIntoView(ui.ScrollIntoViewOptions{}) })
+					ui.Watch(func() float32 { return a.ctx.Size().Get().Width }, func(_, _ float32) {
+						a.ctx.After(16*time.Millisecond, func() {
+							if el.Valid() && a.branch == b {
+								el.ScrollIntoView(ui.ScrollIntoViewOptions{})
+							}
+						})
+					})
 				}
 			}
 		})
 		ui.Dynamic(func() {
-			if msg := a.status.Get(); msg != "" {
+			if msg := a.status.Get(); msg != "" && msg != "读取阶段" && msg != "打开文件" {
 				ui.Spinner()
 				label(msg, 12, c.muted)
 				small("取消", func() {
@@ -215,7 +220,15 @@ func (a *App) bar(c palette) {
 					}
 				}, c)
 			} else if a.project != nil {
-				row("获取更新", func() { a.load(a.project, true) }, c).Style(s.NoShrink(true), s.BorderWidth(1), s.BorderColor(c.line)).Children(func() { label("↻", 18, c.accent); label("获取更新", 13, c.ink) })
+				row("获取更新", func() { a.load(a.project, true) }, c).Style(s.NoShrink(true), s.BorderWidth(1), s.BorderColor(c.line)).Children(func() {
+					if msg != "" {
+						label("…", 18, c.accent)
+						label(msg, 13, c.muted)
+					} else {
+						label("↻", 18, c.accent)
+						label("获取更新", 13, c.ink)
+					}
+				})
 			}
 		})
 	})
@@ -283,14 +296,18 @@ func (a *App) manager(c palette) {
 func (a *App) statusLine(c palette) {
 	b := a.branch
 	h := a.history.ByID[b.ID]
-	ui.Row().Style(s.Height(42), s.Padding(0, 15), s.Gap(10), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(a.sceneMotion(), s.MinHeight(32), s.NoShrink(true), s.Padding(1, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
 		v := fmt.Sprintf("%d / %d", len(b.Stages)-b.Index(), len(b.Stages))
 		if b.Index() < 0 {
 			v = "固定快照"
 		}
-		small("版本历史  ·  "+v, a.historyPanel, c)
+		label(v, 12, c.muted)
 		label(h.Date+"   "+h.ID[:8], 12, c.muted).Tooltip(h.ID)
-		label(strings.ReplaceAll(h.Summary, "\n", " "), 13, c.muted).Style(s.Grow(1), s.MaxLines(1)).Tooltip(h.Summary)
+		if h.Summary == "" {
+			space()
+		} else {
+			ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.MaxHeight(86), s.Padding(4, 2)).Children(func() { label(h.Summary, 12, c.ink).Style(s.Width(s.Fill)).Tooltip(h.Summary) })
+		}
 		if a.tree.Before != "" {
 			counts(a.tree.Nodes["."], c)
 		}
@@ -298,6 +315,12 @@ func (a *App) statusLine(c palette) {
 		if b.Raw {
 			text = "语义树"
 		}
-		small(text, func() { a.remember(); b.Raw = !b.Raw; a.render() }, c)
+		small(text, func() { a.remember(); a.detach(); b.Raw = !b.Raw; a.render() }, c)
 	})
+}
+
+// Keep the large reading surface sharp at rest. The leading strip carries
+// direction while changed rows move between their own matched positions.
+func (a *App) sceneMotion() s.Attr {
+	return s.Of(s.Enter(s.X(a.dx), s.Y(a.dy), s.Opacity(.72)), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 165 * time.Millisecond}, Pose: true, Opacity: true}))
 }

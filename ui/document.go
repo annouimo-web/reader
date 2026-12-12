@@ -22,7 +22,7 @@ func (a *App) pathMenu(m *ui.Menu, p string, old bool) {
 	base = strings.Replace(base, "ssh://git@github.com/", "https://github.com/", 1)
 	if strings.HasPrefix(base, "https://github.com/") {
 		kind := "/blob/"
-		if n := a.tree.Nodes[p]; n != nil && n.Dir {
+		if (!old && a.tree.Files[p].ID == "") || (old && a.tree.Old[p].ID == "") {
 			kind = "/tree/"
 		}
 		u := base + kind + id + "/" + (&url.URL{Path: p}).EscapedPath()
@@ -30,12 +30,13 @@ func (a *App) pathMenu(m *ui.Menu, p string, old bool) {
 		m.Item("在 GitHub 打开").OnClick(func() { a.ctx.OpenURL(u) })
 	}
 }
+
 // 保留首版已具备的原生 Markdown、源码及左右 Diff 阅读体验，不重做通用阅读设施。
 // 验证进入/返回、差异折叠展开、选择复制和跨阶段滚动位置恢复，保证连续阅读。
 func (a *App) document(c palette) {
 	b, d := a.branch, a.doc
 	diff := d != nil && d.Diff && b.Mode == "diff"
-	ui.Row().Style(s.Padding(5, 14), s.Align(s.Center), s.Gap(9), s.Height(46)).Children(func() {
+	ui.Row().Style(a.sceneMotion(), s.Padding(5, 14), s.Align(s.Center), s.Gap(9), s.Height(46)).Children(func() {
 		small("‹  工程结构", a.back, c)
 		label(b.File, 14, c.ink).Style(s.Grow(1), s.MaxLines(1), s.FontWeight(600)).Tooltip(b.File).ContextMenu(func(m *ui.Menu) { a.pathMenu(m, b.File, a.previous || d != nil && d.Kind == "D") })
 		if d == nil {
@@ -51,8 +52,20 @@ func (a *App) document(c palette) {
 		case "上一阶段":
 			label(d.Kind, 12, c.amber)
 		}
-		set := func(mode string) { a.remember(); b.Y = 0; b.Mode = mode; a.anchor = ""; a.render() }
+		set := func(mode string) {
+			a.remember()
+			a.detach()
+			b.Y = 0
+			b.Mode = mode
+			a.anchor = ""
+			a.render()
+		}
 		if diff {
+			small("收起上下文", func() {
+				if a.source != nil && a.source.Diff != nil {
+					a.source.Diff.CollapseAll()
+				}
+			}, c)
 			label(a.tree.Before[:8]+"  →  "+a.tree.ID[:8], 12, c.muted)
 			for _, v := range []struct {
 				name string
@@ -61,7 +74,10 @@ func (a *App) document(c palette) {
 				small(v.name, func() {
 					if a.source != nil {
 						ds := a.source.Diff
-						i, _ := ds.CurrentHunk()
+						i, inside := ds.CurrentHunk()
+						if !inside && v.dir < 0 {
+							i++
+						}
 						if n := len(ds.Hunks()); n > 0 {
 							ds.GoToHunk((i + v.dir + n) % n)
 						}
@@ -86,7 +102,7 @@ func (a *App) document(c palette) {
 		small("复制路径", func() { a.copy(b.File) }, c)
 	})
 	if d == nil {
-		label(a.fileError, 15, c.muted).Style(s.Padding(28))
+		label("无法读取当前文件", 15, c.muted).Style(s.Padding(28))
 		return
 	}
 	if d.Image == nil && (!d.Markdown || b.Mode == "source" || diff) {
@@ -110,7 +126,7 @@ func (a *App) document(c palette) {
 			return
 		}
 		ui.Column().Style(s.MaxWidth(780), s.Width(s.Fill)).Children(func() {
-			d.View(ctx, a.anchor, func(p, h string, old bool) { a.read(p, h, old, false) }, d.ID == a.tree.Before)
+			d.View(ctx, a.anchor, func(p, h string, old bool) { a.read(p, h, old) }, d.ID == a.tree.Before)
 		})
 	})
 	if a.anchor == "" {

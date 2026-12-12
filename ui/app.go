@@ -9,6 +9,7 @@ import (
 	"github.com/annouimo-web/reader/workspace"
 	"github.com/egoist/mygo/ui"
 	"os"
+
 	"path/filepath"
 	"slices"
 	"strings"
@@ -36,8 +37,10 @@ type App struct {
 	target                        *workspace.Project
 	anchor                        string
 	previous                      bool
-	fileError                     string
-	wheel                         time.Time
+
+	wheel   time.Time
+	pending *workspace.Branch
+	dx, dy  float32
 }
 
 func New() *App {
@@ -84,6 +87,8 @@ func (a *App) remember() {
 	for p, st := range a.columns {
 		b.Columns[p] = st.Y()
 	}
+}
+func (a *App) detach() {
 	a.source = nil
 	a.paper = nil
 	a.horizontal = nil
@@ -133,6 +138,11 @@ func (a *App) work(label string, job func(context.Context) func()) {
 				return
 			}
 			a.status.Set("")
+			if ctx.Err() != nil {
+				a.pending = nil
+				a.message.Set("已取消")
+				return
+			}
 			done()
 		})
 	}()
@@ -143,6 +153,7 @@ func (a *App) manage() {
 	}
 	a.remember()
 	a.save()
+	a.detach()
 	a.message.Set("")
 	a.panel.Set("repos")
 }
@@ -224,127 +235,138 @@ func (a *App) load(p *workspace.Project, fetch bool) {
 				a.message.Set(err.Error())
 				if a.project == nil {
 					a.panel.Set("repos")
-				} else {
-					a.render()
 				}
 				return
 			}
-			if newRepo {
-				p.Folder = filepath.Base(r.Dir)
-				a.state.Projects = append(a.state.Projects, p)
-				a.draft.Set("")
-			}
-			if fetch {
-				a.ctx.Toast("已同步全部远程分支")
-			}
-			a.state.Selected = p.Folder
-			a.project = p
-			a.repo = r
-			a.history = h
-			a.branches = nil
-			a.branch = nil
-			a.tree = nil
+			a.remember()
 			warning := h.Warning
-			scenes := map[string]*workspace.Scene{}
+			var branches []*workspace.Branch
+			var selected *workspace.Branch
 			for _, name := range h.Branches {
-				b, lost := h.Restore(name, p.Scenes[name])
+				scene := p.Scenes[name]
+				if scene != nil {
+					scene = scene.Clone()
+				}
+				b, lost := h.Restore(name, scene)
 				if lost {
 					warning = name + " 历史已改写，已回到最新阶段"
 				}
-				scenes[name] = b.Scene
-				a.branches = append(a.branches, b)
+				branches = append(branches, b)
 				if name == p.Current {
-					a.branch = b
+					selected = b
 				}
 			}
-			p.Scenes = scenes
-			if a.branch == nil {
-				a.branch = a.branches[0]
+			if selected == nil {
+				selected = branches[0]
 				if p.Current != "" {
-					warning = "原分支已删除，已切换到 " + a.branch.Name
+					warning = "原分支已删除，已切换到 " + selected.Name
 				}
 			}
-			a.panel.Set("")
-			a.openStage(warning)
+			a.prepare(r, selected, warning, true, func() {
+				if newRepo {
+					p.Folder = filepath.Base(r.Dir)
+					a.state.Projects = append(a.state.Projects, p)
+					a.draft.Set("")
+				}
+				if fetch {
+					a.ctx.Toast("已同步全部远程分支")
+				}
+				a.state.Selected = p.Folder
+				a.project, a.repo, a.history, a.branches = p, r, h, branches
+				p.Scenes = map[string]*workspace.Scene{}
+				for _, b := range branches {
+					p.Scenes[b.Name] = b.Scene
+				}
+			})
 		}
 	})
 }
+
+// Only local, immutable reads supersede one another. Fetch and clone serialize
+// changes to repository membership and refs.
+func (a *App) locked() bool { return a.busy() && a.pending == nil }
+func (a *App) destination() *workspace.Branch {
+	if a.pending != nil {
+		return a.pending
+	}
+	return a.branch
+}
 func (a *App) switchTo(b *workspace.Branch) {
-	if a.busy() {
+	if a.locked() {
 		return
 	}
 	a.remember()
-	a.branch = b
-	a.panel.Set("")
-	a.openStage("")
+	a.navigate(b.Copy(), "")
 }
 func (a *App) move(x, y int) {
-	if a.busy() || a.branch == nil || a.panel.Peek() != "" {
+	if a.locked() || a.branch == nil || a.panel.Peek() != "" {
 		return
 	}
+	a.remember()
+	base := a.destination()
 	if x != 0 {
-		i := slices.Index(a.branches, a.branch) + x
+		i := slices.IndexFunc(a.branches, func(b *workspace.Branch) bool { return b.Name == base.Name }) + x
 		if i >= 0 && i < len(a.branches) {
 			a.switchTo(a.branches[i])
 		}
 		return
 	}
-	a.remember()
-	if a.branch.Move(y) {
-		a.openStage("")
+	next := base.Copy()
+	if next.Move(y) {
+		a.navigate(next, "")
 	}
 }
 func (a *App) selectCommit(id string) {
-	if a.busy() {
+	if a.locked() {
 		return
 	}
-	candidates := append([]*workspace.Branch{a.branch}, a.branches...)
-	for _, b := range candidates {
+	a.remember()
+	next := a.branch.Copy()
+	warning := "侧线提交 · 独立快照"
+	for _, b := range append([]*workspace.Branch{a.branch}, a.branches...) {
 		if slices.Contains(b.Line, id) {
-			a.remember()
-			a.branch = b
-			b.ID = id
-			b.Side = false
-			b.Previous = false
-			b.Mode = ""
-			a.panel.Set("")
-			a.openStage("")
-			return
+			next = b.Copy()
+			warning = ""
+			break
 		}
 	}
-	// An unreferenced merged side commit remains readable without adding a branch.
-	a.remember()
-	a.branch.ID = id
-	a.branch.Side = true
-	a.branch.Previous = false
-	a.branch.Mode = ""
-	a.panel.Set("")
-	a.openStage("侧线提交 · 独立快照")
+	next.ID = id
+	next.Side = warning != ""
+	next.Previous = false
+	next.Mode = ""
+	a.navigate(next, warning)
 }
-func (a *App) openStage(warning string) {
-	b := a.branch
-	a.project.Current = b.Name
-	a.doc = nil
-	a.tree = nil
-	a.previous = false
-	a.anchor = ""
-	a.fileError = ""
-	a.refresh()
-	a.save()
-	r, id, before := a.repo, b.ID, b.Before()
-	a.work("读取阶段", func(ctx context.Context) func() {
-		t, e := navigation.Load(ctx, r, id, before)
-		return func() {
-			if e != nil {
-				a.message.Set(e.Error())
-				return
+func (a *App) navigate(b *workspace.Branch, warning string) {
+	if a.tree != nil && a.branch.Name == b.Name && a.tree.Before == b.ID {
+		if node := a.tree.Nodes[b.File]; node != nil && node.Change.Kind == "R" {
+			b.File = node.Change.Old
+		}
+	}
+	a.pending = b.Copy()
+	a.prepare(a.repo, b, warning, false, func() {
+		for i, v := range a.branches {
+			if v.Name == b.Name {
+				a.branches[i] = b
+				break
 			}
-			a.tree = t
+		}
+		a.project.Scenes[b.Name] = b.Scene
+	})
+}
+func (a *App) prepare(r repository.Repo, b *workspace.Branch, warning string, loading bool, commit func()) {
+	label := "读取阶段"
+	if loading {
+		label = "准备快照"
+	}
+	a.work(label, func(ctx context.Context) func() {
+		t, err := navigation.Load(ctx, r, b.ID, b.Before())
+		var d *reading.Document
+		if err == nil {
 			if t.Warning != "" {
 				warning = t.Warning
 			}
 			if b.File != "" {
-				if t.Nodes[b.File] == nil {
+				if t.Files[b.File].ID == "" && !b.Previous {
 					for _, n := range t.Nodes {
 						if n.Change.Kind == "R" && n.Change.Old == b.File {
 							b.File = n.Path
@@ -352,51 +374,107 @@ func (a *App) openStage(warning string) {
 						}
 					}
 				}
-				if n := t.Nodes[b.File]; (n != nil && !n.Dir) || (b.Previous && t.Old[b.File].ID != "") {
-					a.read(b.File, "", b.Previous, true)
-				} else {
+				if t.Files[b.File].ID == "" && t.Old[b.File].ID == "" {
 					warning = "此阶段没有 " + b.File
 					b.File = ""
 					b.Y = 0
+					b.Mode = ""
+					b.Previous = false
+				} else {
+					if t.Files[b.File].ID == "" && t.Nodes[b.File] != nil && t.Nodes[b.File].Dir {
+						b.Previous = true
+					}
+					d, err = reading.Read(ctx, r, t, b.File, b.Previous)
+					if err != nil && loading && a.tree == nil {
+						warning = err.Error()
+						err = nil
+						d = nil
+						b.File = ""
+						b.Mode = ""
+						b.Y = 0
+						b.Previous = false
+					}
 				}
 			}
-			a.refresh()
-			if warning != "" {
-				a.message.Set(warning)
+		}
+		return func() {
+			a.pending = nil
+			if err != nil {
+				a.message.Set(err.Error())
+				return
 			}
+			a.remember()
+			a.dx, a.dy = 0, 0
+			if old := a.branch; old != nil && !loading {
+				if old.Name != b.Name {
+					a.dx = 18
+					for _, v := range a.branches {
+						if v.Name == old.Name {
+							break
+						}
+						if v.Name == b.Name {
+							a.dx = -18
+							break
+						}
+					}
+				} else {
+					a.dy = 12
+					if b.Index() > old.Index() {
+						a.dy = -12
+					}
+					b.X, b.Columns, b.Open = old.X, old.Columns, old.Open
+					if old.File == b.File {
+						b.Y = old.Y
+					}
+				}
+			}
+			commit()
+			a.detach()
+			a.branch, a.tree, a.doc = b, t, d
+			a.project.Current = b.Name
+			a.anchor = ""
+			a.previous = b.Previous
+
+			if d != nil {
+				setMode(b, d, "")
+			}
+			a.panel.Set("")
+			a.message.Set(warning)
+			a.refresh()
+			a.save()
 		}
 	})
 }
-func (a *App) read(p, anchor string, previous, restore bool) {
+func setMode(b *workspace.Branch, d *reading.Document, anchor string) {
+	if b.Mode == "" && d.Diff && anchor == "" {
+		b.Mode = "diff"
+	}
+	if b.Mode == "diff" && !d.Diff {
+		b.Mode = ""
+	}
+}
+func (a *App) read(p, anchor string, previous bool) {
 	if a.busy() || a.tree == nil {
 		return
 	}
 	a.remember()
 	b, t, r := a.branch, a.tree, a.repo
-	if !restore {
-		b.Mode = ""
-		b.Y = 0
-	}
-	b.File = p
-	b.Previous = previous
-	a.anchor = anchor
-	a.previous = previous
-	a.doc = nil
-	a.fileError = ""
 	a.work("打开文件", func(ctx context.Context) func() {
 		d, e := reading.Read(ctx, r, t, p, previous)
 		return func() {
 			if e != nil {
-				a.fileError = e.Error()
-			} else {
-				a.doc = d
-				if b.Mode == "" && d.Diff && anchor == "" {
-					b.Mode = "diff"
-				}
-				if b.Mode == "diff" && !d.Diff {
-					b.Mode = ""
-				}
+				a.message.Set(e.Error())
+				return
 			}
+			a.remember()
+			a.detach()
+			b.Mode = ""
+			b.Y = 0
+			b.File = p
+			b.Previous = previous
+			a.anchor, a.previous, a.doc = anchor, previous, d
+			setMode(b, d, anchor)
+			a.dx, a.dy = 16, 0
 			a.render()
 			a.save()
 		}
@@ -404,6 +482,9 @@ func (a *App) read(p, anchor string, previous, restore bool) {
 }
 func (a *App) back() {
 	if a.busy() {
+		if a.cancel != nil {
+			a.cancel()
+		}
 		return
 	}
 	if a.panel.Peek() == "remove" {
@@ -419,6 +500,8 @@ func (a *App) back() {
 	}
 	if a.branch != nil && a.branch.File != "" {
 		a.remember()
+		a.detach()
+		a.dx, a.dy = -16, 0
 		a.branch.File = ""
 		a.branch.Y = 0
 		a.branch.Mode = ""
@@ -434,6 +517,7 @@ func (a *App) historyPanel() {
 		return
 	}
 	a.remember()
+	a.detach()
 	a.panel.Set("history")
 }
 func (a *App) title(b *workspace.Branch) string {

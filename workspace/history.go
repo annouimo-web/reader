@@ -31,6 +31,7 @@ import (
 	"fmt"
 	"github.com/annouimo-web/reader/repository"
 	"github.com/pelletier/go-toml/v2"
+	"slices"
 	"strings"
 )
 
@@ -137,8 +138,13 @@ func (h *History) Graph() []Row {
 		}
 		incoming := lane >= 0
 		if lane < 0 {
-			lane = len(lanes)
-			lanes = append(lanes, c.ID)
+			lane = slices.Index(lanes, "")
+			if lane < 0 {
+				lane = len(lanes)
+				lanes = append(lanes, c.ID)
+			} else {
+				lanes[lane] = c.ID
+			}
 		}
 		row := Row{Commit: c, Lane: lane, Incoming: incoming}
 		for i, id := range lanes {
