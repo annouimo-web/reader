@@ -15,7 +15,7 @@ files."git.go" = { name = "系统 Git 调用", method = "唯一 Git 实现，薄
 
 ["navigation"]
 name = "工程导航"
-method = "真实文件树与渐进语义补充"
+method = "根目录树 + AI 组织的单层关注列，渐进语义补充"
 files."tree.go" = { name = "工程结构与阅读层次" }
 files."semantic.go" = { name = "工程语义", method = "semantic.toml" }
 
