@@ -1,0 +1,35 @@
+# 补充真实 Git 文件树；未标注的文件仍以真实结构为准。
+# name 表示职责，method 表示关键建设方式。
+
+["."]
+name = "Reader"
+method = "Go + MyGo 原生 UI + 系统 Git"
+files."main.go" = { name = "应用入口" }
+
+["repository"]
+name = "仓库读取"
+method = "统一通过本地 Git 仓库读取，不重复建设 Git 基础设施"
+files."repository.go" = { name = "仓库来源与读取边界" }
+files."git.go" = { name = "系统 Git 调用", method = "唯一 Git 实现，薄层调用" }
+
+["navigation"]
+name = "工程导航"
+method = "真实文件树与渐进语义补充"
+files."tree.go" = { name = "工程结构与阅读层次" }
+files."semantic.go" = { name = "工程语义", method = "semantic.toml" }
+
+["reading"]
+name = "内容阅读"
+files."document.go" = { name = "文档与资源呈现", method = "MyGo 原生 Markdown" }
+files."source.go" = { name = "源码与差异呈现" }
+files."math.go" = { name = "数学排版", method = "优先复用 ArcMD 纯 Go 排版核心" }
+
+["workspace"]
+name = "阅读工作区"
+files."workspace.go" = { name = "阅读来源与持久状态" }
+files."session.go" = { name = "阅读版本与比较基准" }
+
+["ui"]
+name = "原生界面"
+method = "MyGo Native UI"
+files."window.go" = { name = "主窗口与整体交互" }
