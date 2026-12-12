@@ -9,6 +9,8 @@ import (
 )
 
 // Measure the actual typeface, including fallback glyphs for mixed scripts.
+// 列宽和展开空间分配以正常宽桌面窗口为主；空间不足自然横向滚动，
+// 窄窗口保持基本可用即可，不再专门优化窄窗口排版。保留 leaf 与主动展开规则。
 func measure(v string, size float32) float32 {
 	var w float32
 	for _, g := range ui.Shape(v, ui.Font{Size: size}) {

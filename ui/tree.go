@@ -145,6 +145,9 @@ func counts(n *navigation.Node, c palette) {
 
 // 关注列共用轻量阅读空间；无 columns 时同样保持紧凑的工程全貌，
 // name 与 method 就近排版，原始路径按需查看，不将三者横向分散到整个窗口。
+// 保持第二版多列与普通单列布局，改善各关注列标题区的视觉基准及正文起始关系，
+// 不为机械对齐制造大段空白。区分列标题、目录/文件语义名称及说明的字重层次，
+// 避免所有语义名称过粗。保留当前颜色、图标和紧凑排列。
 func (a *App) overview(c palette) {
 	a.statusLine(c)
 	b := a.branch
