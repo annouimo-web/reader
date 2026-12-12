@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 454 454" width="1024" height="1024">
+  <defs>
+    <clipPath id="tile"><rect x="2" y="2" width="450" height="450" rx="118"/></clipPath>
+    <linearGradient id="field" x1="0" y1="0" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#218f83"/><stop offset=".55" stop-color="#075d59"/><stop offset="1" stop-color="#033e3b"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#367f70"/><stop offset="1" stop-color="#07534d"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#67c6a2"/><stop offset="1" stop-color="#238876"/>
+    </linearGradient>
+    <linearGradient id="tree" gradientUnits="userSpaceOnUse" x1="249" y1="0" x2="159" y2="454">
+      <stop stop-color="#c1ebd0"/><stop offset=".45" stop-color="#e3f5df"/><stop offset=".7" stop-color="#b2e4c9"/><stop offset="1" stop-color="#49ae93"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="454" height="454" fill="url(#field)"/>
+    <path d="M0 284 C79 267 146 292 205 341 C272 395 355 408 454 411 V454 H0Z" fill="url(#hill)"/>
+    <path d="M73 454 C182 393 268 350 342 344 C387 340 424 346 454 355 V454Z" fill="url(#ridge)"/>
+    <path d="M112 454 C228 391 318 361 392 363 C415 364 438 369 454 374 V454Z" fill="#106c60"/>
+    <g fill="url(#tree)">
+      <path d="M58 454 C111 424 142 390 157 349 C172 312 173 273 161 239 C149 213 133 205 114 194 L119 182 C139 193 154 204 164 217 C157 184 172 149 192 122 C201 110 210 99 217 87 L226 91 C204 119 185 146 180 176 C176 203 182 245 194 271 C221 244 244 221 273 197 L305 164 L315 171 C297 198 270 221 254 237 C283 221 317 220 351 231 L351 242 C313 229 281 235 252 252 C220 274 202 309 196 344 C188 390 170 428 132 454Z"/>
+      <path d="M218 111 C219 77 241 38 296 42 C285 55 285 80 264 94 C245 107 234 102 218 111Z"/>
+      <path d="M142 207 C113 195 87 179 81 157 C77 145 78 133 82 125 C94 137 117 138 132 155 C147 171 147 190 142 207Z"/>
+      <path d="M302 179 C305 141 333 118 385 123 C373 137 369 156 349 169 C332 181 316 173 302 179Z"/>
+      <path d="M342 230 C370 219 399 231 414 269 C399 264 382 268 366 256 C354 249 348 239 342 230Z"/>
+    </g>
+  </g>
+  <rect x="2" y="2" width="450" height="450" rx="118" fill="none" stroke="#7dd6bf" stroke-opacity=".52" stroke-width="2"/>
+</svg>
