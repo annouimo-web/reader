@@ -41,13 +41,20 @@ func mathOptions(o *markdown.Options) {
 			ui.Text(src)
 			return
 		}
-		ui.Row().Style(style.Overflow(style.ScrollX), style.Width(style.Fill)).Children(func() {
+		// A scrollable flex row measures its contents without a width constraint.
+		// Center ordinary formulas directly, scroll only the wide ones.
+		block := func() {
 			ui.Box().Style(style.Width(style.Fill), style.MinWidth(b.W+8), style.Height(b.Ascent+b.Descent+20)).Draw(func(p *ui.Painter, r ui.Rect) {
 				e.paintFormula(p, b, r.X+(r.W-b.W)/2, r.Y+10+b.Ascent, p.Theme())
 			}).Label(src).ContextMenu(func(m *ui.Menu) {
 				m.Item("复制公式").OnClick(func() { ui.Current().WriteClipboard("$$" + src + "$$") })
 			})
-		})
+		}
+		if b.W > 550 {
+			ui.Row().Style(style.Overflow(style.ScrollX), style.Width(style.Fill)).Children(block)
+		} else {
+			block()
+		}
 	}
 }
 

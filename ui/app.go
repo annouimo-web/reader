@@ -51,6 +51,7 @@ func (a *App) start() {
 	}
 	a.state = s
 	if err = repository.Check(context.Background()); err != nil {
+		a.panel.Set("repos")
 		a.message.Set(err.Error())
 		return
 	}
@@ -228,6 +229,9 @@ func (a *App) load(p *workspace.Project, fetch bool) {
 				p.Folder = filepath.Base(r.Dir)
 				a.state.Projects = append(a.state.Projects, p)
 				a.draft.Set("")
+			}
+			if fetch {
+				a.ctx.Toast("已同步全部远程分支")
 			}
 			a.state.Selected = p.Folder
 			a.project = p

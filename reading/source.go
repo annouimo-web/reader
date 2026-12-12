@@ -32,9 +32,9 @@ type Source struct {
 
 func buffer(p, s string) *editor.Buffer {
 	b := editor.NewBuffer(s)
-	lang := editor.LanguageFor(p)
+	lang := editor.LanguageForText(p, s)
 	if strings.EqualFold(path.Ext(p), ".astro") {
-		lang = editor.LanguageFor("page.html")
+		lang = astroLanguage()
 	}
 	b.SetLanguage(lang)
 	return b
@@ -63,4 +63,34 @@ func (s *Source) Restore(y float64) {
 	} else {
 		s.Code.SetScrollY(y)
 	}
+}
+
+// Astro frontmatter is TypeScript. Only the opening fence at byte zero
+// changes languages. Delegate both multi-line states to MyGo.
+func astroLanguage() *editor.Language {
+	html := editor.LanguageFor("page.html")
+	ts := editor.LanguageFor("module.ts")
+	l := *html
+	l.Name = "Astro"
+	l.Tokenizer = editor.TokenizerFunc(func(line string, state uint64, tokens []editor.Token) ([]editor.Token, uint64) {
+		const script = 1
+		const markup = 2
+		mode := state & 3
+		if (mode == 0 || mode == script) && strings.TrimSpace(line) == "---" {
+			next := uint64(script)
+			if mode == script {
+				next = markup
+			}
+			return append(tokens, editor.Token{End: len(line), Kind: editor.TokenMeta}), next
+		}
+		tokenizer := html.Tokenizer
+		if mode == script {
+			tokenizer = ts.Tokenizer
+		} else {
+			mode = markup
+		}
+		tokens, next := tokenizer.Tokenize(line, state>>2, tokens)
+		return tokens, next<<2 | mode
+	})
+	return &l
 }

@@ -117,8 +117,9 @@ func Load(ctx context.Context, r repository.Repo) (*History, error) {
 type Edge struct{ From, To int }
 type Row struct {
 	*Commit
-	Lane  int
-	Edges []Edge
+	Lane     int
+	Incoming bool
+	Edges    []Edge
 }
 
 func (h *History) Graph() []Row {
@@ -132,11 +133,12 @@ func (h *History) Graph() []Row {
 				break
 			}
 		}
+		incoming := lane >= 0
 		if lane < 0 {
 			lane = len(lanes)
 			lanes = append(lanes, c.ID)
 		}
-		row := Row{Commit: c, Lane: lane}
+		row := Row{Commit: c, Lane: lane, Incoming: incoming}
 		for i, id := range lanes {
 			if i != lane && id != "" {
 				row.Edges = append(row.Edges, Edge{i, i})

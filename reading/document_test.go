@@ -29,3 +29,14 @@ func TestNativeMath(t *testing.T) {
 		}
 	}
 }
+func TestAstro(t *testing.T) {
+	l := astroLanguage()
+	var state uint64
+	for _, line := range []string{"---", "const x: number = 1", "---", "<h1>Hi</h1>"} {
+		tokens, next := l.Tokenizer.Tokenize(line, state, nil)
+		if len(tokens) == 0 {
+			t.Fatal(line)
+		}
+		state = next
+	}
+}

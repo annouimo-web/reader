@@ -12,16 +12,19 @@ name = "仓库读取"
 method = "完整 Bare Clone + 全分支显式同步，远程权威"
 files."repository.go" = { name = "仓库来源与读取边界" }
 files."git.go" = { name = "系统 Git 调用", method = "唯一 Git 实现，薄层调用" }
+files."repository_test.go" = { name = "远程改写、删除与失败恢复测试" }
 
 ["navigation"]
 name = "工程导航"
 method = "根目录树 + AI 组织的单层关注列，渐进语义补充"
 files."tree.go" = { name = "工程结构与阅读层次" }
+files."tree_test.go" = { name = "语义树和变化测试" }
 files."semantic.go" = { name = "工程语义", method = "semantic.toml" }
 
 ["reading"]
 name = "内容阅读"
 files."document.go" = { name = "文档与资源呈现", method = "MyGo 原生 Markdown" }
+files."document_test.go" = { name = "文档和源码测试" }
 files."source.go" = { name = "源码与差异呈现", method = "相邻阶段左右分栏文本 Diff，整文件增删直接阅读" }
 files."math.go" = { name = "数学排版", method = "优先复用 ArcMD 纯 Go 排版核心" }
 files."mathfonts.go" = { name = "数学字体与墨迹测量" }

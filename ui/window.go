@@ -144,15 +144,15 @@ func (a *App) bar(c palette) {
 		}
 		row("选择仓库", a.manage, c).Style(s.NoShrink(true), s.MaxWidth(230)).Children(func() {
 			logo(25, c)
-			label(name, 16, c.ink).Style(s.FontWeight(650), s.MaxLines(1))
-			label("⌄", 15, c.muted)
+			label(name, 16, c.ink).Style(s.FontWeight(650), s.MaxLines(1)).Tooltip(name)
+			chevron(false, false, c.muted)
 		})
 		ui.Box().Style(s.Width(1), s.Height(26), s.Background(c.line))
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX), s.Gap(5), s.Align(s.Center)).OnScroll(a.scrollBranches).Children(func() {
 			for _, b := range a.branches {
 				selected := b == a.branch
 				ink, sub := c.ink, c.muted
-				el := ui.Row().Style(s.Width(264), s.Height(50), s.NoShrink(true), s.Align(s.Center), s.Radius(8), s.Gap(3))
+				el := ui.Row().Style(s.Width(func() float32 { return min(350, max(240, (a.ctx.Size().Get().Width-396)/float32(len(a.branches)))) }), s.Height(50), s.NoShrink(true), s.Align(s.Center), s.Radius(8), s.Gap(3))
 				if selected {
 					ink = c.accent
 					sub = c.accent
@@ -182,7 +182,8 @@ func (a *App) bar(c palette) {
 								name string
 								dir  int
 							}{{"上一阶段", 1}, {"下一阶段", -1}} {
-								row(v.name, func() { a.move(0, v.dir) }, c).Style(s.Height(22), s.Padding(0), s.Justify(s.Center)).Tooltip(v.name).Children(func() {
+								end := b.Index() >= 0 && (b.Index()+v.dir < 0 || b.Index()+v.dir >= len(b.Stages))
+								row(v.name, func() { a.move(0, v.dir) }, c).Disabled(end).Style(s.Height(22), s.Padding(0), s.Justify(s.Center)).Tooltip(v.name).Children(func() {
 									chevron(v.dir > 0, false, c.accent)
 								})
 							}

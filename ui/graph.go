@@ -52,7 +52,7 @@ func (a *App) graph(c palette) {
 					}
 					p.StrokePolyline([][2]float32{{x(e.From), y}, {x(e.To), box.Y + box.H}}, 1.6, color(e.To))
 				}
-				if len(r.Heads) == 0 || hasIncoming(rows, r.ID) {
+				if r.Incoming {
 					p.Line(x(r.Lane), box.Y, x(r.Lane), mid, 1.4, color(r.Lane))
 				}
 				rad := float32(3)
@@ -82,17 +82,4 @@ func (a *App) graph(c palette) {
 	}).EstimatedRowHeight(42)
 	list.Style(s.Grow(1), s.Width(s.Fill), s.Background(c.paper))
 	a.ctx.After(time.Millisecond, func() { list.ScrollTo(at, s.Center) })
-}
-func hasIncoming(rows []workspace.Row, id string) bool {
-	for _, r := range rows {
-		if r.ID == id {
-			break
-		}
-		for _, p := range r.Parents {
-			if p == id {
-				return true
-			}
-		}
-	}
-	return false
 }

@@ -103,7 +103,10 @@ func Load(ctx context.Context, r repository.Repo, id, before string) (*Snapshot,
 		if n := t.Nodes[p]; n != nil {
 			return n
 		}
-		n := &Node{Path: p, Dir: dir, Change: changes[p]}
+		n := &Node{Path: p, Dir: dir}
+		if !dir {
+			n.Change = changes[p]
+		}
 		t.Nodes[p] = n
 		if p != "." {
 			up := add(parent(p), true)
