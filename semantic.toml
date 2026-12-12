@@ -5,6 +5,7 @@
 name = "Reader"
 method = "Go + MyGo 原生 UI + 系统 Git"
 files."main.go" = { name = "应用入口" }
+files."commits.toml" = { name = "当前语义提交", method = "阶段成果描述，历史由 Git 保存" }
 
 ["repository"]
 name = "仓库读取"
@@ -28,9 +29,9 @@ files."math.go" = { name = "数学排版", method = "优先复用 ArcMD 纯 Go �
 name = "阅读工作区"
 files."workspace.go" = { name = "阅读来源与持久状态" }
 files."session.go" = { name = "阅读版本与语义比较" }
-files."history.go" = { name = "语义提交历史", method = "commits.toml + Git 历史，保留原始提交入口" }
+files."history.go" = { name = "语义提交历史", method = "真实多分支 Git 图 + commits.toml 语义标注" }
 
 ["ui"]
 name = "原生界面"
 method = "MyGo Native UI"
-files."window.go" = { name = "主窗口与整体交互" }
+files."window.go" = { name = "主窗口与整体交互", method = "仓库、版本、更新三个高频入口" }
