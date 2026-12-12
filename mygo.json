@@ -1,0 +1,16 @@
+{
+  "name": "Reader",
+  "slug": "reader",
+  "identifier": "web.annouimo.reader",
+  "version": "0.1.0",
+  "icon": "resources/icon.png",
+  "main": ".",
+  "out": "dist",
+  "resources": ["licenses"],
+  "linux": {
+    "webview": false,
+    "comment": "Read Git projects and their semantic history",
+    "categories": ["Development"],
+    "depends": {"deb":["git"],"rpm":["git"],"arch":["git"]}
+  }
+}

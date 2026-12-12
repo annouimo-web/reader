@@ -6,3 +6,24 @@ package main
 // 框架、CLI、文档和 Skills 版本对应，不移植旧版即时模式应用架构。
 // 应用启动时尽量少做工作；没有实际阅读请求时，不主动访问网络。
 // 旧版 Web 实现不进入新应用的运行时。
+import (
+	reader "github.com/annouimo-web/reader/ui"
+	"github.com/egoist/mygo"
+	_ "github.com/egoist/mygo/plugins/automation"
+	"github.com/egoist/mygo/ui"
+	"log"
+	"os"
+)
+
+func main() {
+	mygo.App.WhenReady(func() {
+		a := reader.New()
+		w := mygo.NewWindow(mygo.WindowOptions{Title: "Reader", MinWidth: 780, MinHeight: 460, Width: 1360, Height: 820, Content: ui.View(a.View)})
+		w.OnClose(func(_ *mygo.CloseEvent) { a.Close() })
+		mygo.App.OnWillQuit(func(_ *mygo.QuitEvent) { a.Close() })
+	})
+	if err := mygo.App.Run(); err != nil {
+		log.Print(err)
+		os.Exit(1)
+	}
+}

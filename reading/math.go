@@ -42,7 +42,7 @@ func mathOptions(o *markdown.Options) {
 			return
 		}
 		ui.Row().Style(style.Overflow(style.ScrollX), style.Width(style.Fill)).Children(func() {
-			ui.Box().Style(style.Grow(1), style.MinWidth(b.W+8), style.Height(b.Ascent+b.Descent+20)).Draw(func(p *ui.Painter, r ui.Rect) {
+			ui.Box().Style(style.Width(style.Fill), style.MinWidth(b.W+8), style.Height(b.Ascent+b.Descent+20)).Draw(func(p *ui.Painter, r ui.Rect) {
 				e.paintFormula(p, b, r.X+(r.W-b.W)/2, r.Y+10+b.Ascent, p.Theme())
 			}).Label(src).ContextMenu(func(m *ui.Menu) {
 				m.Item("复制公式").OnClick(func() { ui.Current().WriteClipboard("$$" + src + "$$") })

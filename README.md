@@ -1,7 +1,27 @@
 # Reader
 
-面向人与 AI 协作工程的轻量原生仓库阅读与审核工具。首版面向远程开发成果的阅读与审核，以远程 Git 仓库中已提交的工程结构、研究文档、源码和版本为阅读对象，不建设 IDE、通用 Git 客户端或额外知识系统。
+用工程语义和 Git 阶段阅读人与 AI 协作的成果。Go + MyGo 原生桌面应用，仅阅读远程已提交内容。
 
-采用 Go、MyGo 1.0 原生 UI 和系统 Git。以现代、精美、流畅的阅读体验和低资源占用为目标。
+## 开始阅读
 
-当前分支为原生版设计基线，尚未实现。工程职责见 [semantic.toml](semantic.toml) 与对应源码注释，协作方式见 [AGENTS.md](AGENTS.md)。
+安装系统 Git 2.33 或更高版本，在仓库菜单输入 GitHub 的 owner/repo、HTTPS 或 SSH 地址。首次完整裸克隆，之后可离线阅读。需要认证时请事先配置系统 Git 的凭据或 SSH 密钥。只有点击“获取更新”才同步全部分支，远程删除和改写也会反映到本地。移除仅删除 Reader 的阅读副本和现场。
+
+- 左右切换分支，上看较早阶段，下看较新阶段。也可以在顶栏滑动或点击箭头。点击当前分支或按 ⌘G 打开真实历史图，⌘O 切换仓库，⌘R 获取更新。Linux 使用 Ctrl。
+- 工程结构默认铺满窗口。目录可展开，箭头入口定位关注列，右键可复制路径或 GitHub 固定链接。“原始树”显示真实名称和层级。
+- 修改的文本先看左右差异，可切完整正文。整文件增删直接阅读，删除文件来自前一阶段。Esc 返回。每个分支分别记住文件和位置。
+- [semantic.toml](semantic.toml) 补充真实目录与文件的职责、方法和关注列。形成可独立阅读的成果时同步修改 [commits.toml](commits.toml)。未提供标注的仓库也可浏览。
+
+## 本地构建
+
+Go 1.27.3，MyGo v1.0.0-beta.11。macOS 13+ 或 Linux（GTK 4.14+ 和中文字体）。
+
+```sh
+go test ./...
+go tool mygo vet .
+go run .
+go tool mygo build
+```
+
+跨平台构建用 `go tool mygo build -platform darwin/universal,linux/amd64`。输出在 dist/，签名、公证与 DMG 需要 macOS。数据在系统用户配置目录下的 Reader/。调试时用 `go tool mygo skills get automation` 获取匹配版本的说明。
+
+数学排版、字体和图标的上游与许可证见 [licenses](licenses/)。公式支持常用 TeX 子集。HTML 仅阅读源码，不嵌入网页或 PDF。大文件、未知编码及超长行会给出提示。

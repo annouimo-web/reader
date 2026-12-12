@@ -23,6 +23,7 @@ package workspace
 import "slices"
 
 type Scene struct {
+	Previous, Side      bool
 	ID, File, Mode, Tip string
 	Open                map[string]bool
 	Y                   float64
@@ -67,6 +68,8 @@ func (b *Branch) Move(dir int) bool {
 		return false
 	}
 	b.ID = b.Stages[i]
+	b.Side = false
+	b.Previous = false
 	b.Mode = ""
 	return true
 }
@@ -107,9 +110,11 @@ func (h *History) Restore(name string, s *Scene) (*Branch, bool) {
 		}
 		id = c.Parents[0]
 	}
-	lost := s.ID != "" && !slices.Contains(b.Line, s.ID)
+	lost := s.ID != "" && !slices.Contains(b.Line, s.ID) && !(s.Side && h.ByID[s.ID] != nil)
 	if lost || s.ID == "" {
 		s.ID = tip
+		s.Side = false
+		s.Previous = false
 		s.Mode = ""
 	} else if s.ID == s.Tip && s.Tip != tip {
 		b.Move(-1)

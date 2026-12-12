@@ -49,3 +49,244 @@ package ui
 // 有变化时才呈现相关差异操作；不为低频功能占用主界面。
 // 保留文本及路径复制、原始文件树阅读入口；适用时可打开对应远程文件链接。
 // 不建设全库搜索、独立阅读历史、收藏书签及复杂设置系统。
+import (
+	"fmt"
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"math"
+	"os"
+	"strings"
+	"time"
+)
+
+type palette struct{ bg, paper, line, ink, muted, accent, tint, hover, green, red, amber s.Color }
+
+func colors(dark bool) palette {
+	h := s.Hex
+	if dark {
+		return palette{h("#181b20"), h("#1e2228"), h("#343941"), h("#e3e7ec"), h("#9ea8b6"), h("#80d5c9"), h("#203e3c"), h("#2b313a"), h("#76ce97"), h("#f39492"), h("#e5b673")}
+	}
+	return palette{h("#f6f7f9"), h("#ffffff"), h("#e3e7eb"), h("#242e3a"), h("#697786"), h("#08776e"), h("#e1f3ef"), h("#edf1f5"), h("#188150"), h("#c5474e"), h("#ab6611")}
+}
+
+var feedback = ui.Animate(&ui.Transition{Animation: ui.Snappy, Colors: true})
+
+func row(label string, click func(), c palette) ui.Element {
+	return ui.Row().Role(ui.RoleButton).Focusable().Label(label).OnClick(click).Style(s.Align(s.Center), s.Gap(6), s.Radius(6), s.Padding(6, 9), feedback, s.Cursor(s.CursorPointer), s.Hover(s.Background(c.hover)), s.Pressed(s.Background(c.tint)), s.Focused(s.Background(c.tint)))
+}
+func label(v string, size float32, color s.Color) ui.Element {
+	return ui.Text(v).Style(s.FontSize(size), s.TextColor(color))
+}
+func small(v string, fn func(), c palette) ui.Element {
+	return row(v, fn, c).Children(func() { label(v, 13, c.ink).Style(s.NoWrap(true)) })
+}
+func space() { ui.Box().Style(s.Grow(1)) }
+func (a *App) View() {
+	a.ctx = ui.Current()
+	light, dark := ui.LightTheme().WithAccent(colors(false).accent), ui.DarkTheme().WithAccent(colors(true).accent)
+	a.ctx.SetThemes(light, dark)
+	if os.Getenv("READER_DARK") == "1" {
+		a.ctx.SetTheme(dark)
+	}
+	ui.Shortcut(0, ui.KeyEscape, a.back)
+	ui.Shortcut(ui.Cmd, ui.KeyO, a.manage)
+	ui.Shortcut(ui.Cmd, ui.KeyG, a.historyPanel)
+	ui.Shortcut(ui.Cmd, ui.KeyR, func() {
+		if a.panel.Peek() == "" {
+			a.load(a.project, true)
+		}
+	})
+	for key, d := range map[ui.Key][2]int{ui.KeyUp: {0, 1}, ui.KeyDown: {0, -1}, ui.KeyLeft: {-1, 0}, ui.KeyRight: {1, 0}} {
+		ui.Shortcut(0, key, func() {
+			if a.branch != nil && a.branch.File == "" {
+				a.move(d[0], d[1])
+			}
+		})
+	}
+	ui.Dynamic(func() {
+		c := colors(a.ctx.Theme().Dark)
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(c.bg), s.TextColor(c.ink), s.FontSize(14)).Children(func() {
+			ui.Dynamic(func() { a.rev.Get(); a.bar(c) })
+			ui.Show(func() bool { return a.message.Get() != "" }, func() {
+				ui.Row().Style(s.Padding(4, 14), s.Align(s.Center), s.Background(c.tint)).Children(func() {
+					ui.Text(a.message).Style(s.Grow(1), s.FontSize(13), s.TextColor(c.ink), s.MaxLines(3)).Tooltip(a.message)
+					small("关闭提示", func() { a.message.Set("") }, c)
+				})
+			})
+			ui.Dynamic(func() {
+				a.body.Get()
+				switch a.panel.Get() {
+				case "repos", "remove":
+					a.manager(c)
+				case "history":
+					a.graph(c)
+				default:
+					if a.tree == nil {
+						space()
+						return
+					}
+					if a.branch.File != "" {
+						a.document(c)
+					} else {
+						a.overview(c)
+					}
+				}
+			})
+		})
+	})
+	a.ctx.After(0, a.start)
+}
+func (a *App) bar(c palette) {
+	ui.Row().Style(s.Height(68), s.NoShrink(true), s.Padding(8, 14), s.Align(s.Center), s.Gap(14), s.Background(c.paper), s.BorderWidth(0, 0, 1, 0), s.BorderColor(c.line)).Children(func() {
+		name := "Reader"
+		if a.project != nil {
+			name = a.project.Name()
+		}
+		row("选择仓库", a.manage, c).Style(s.NoShrink(true), s.MaxWidth(230)).Children(func() {
+			logo(25, c)
+			label(name, 16, c.ink).Style(s.FontWeight(650), s.MaxLines(1))
+			label("⌄", 15, c.muted)
+		})
+		ui.Box().Style(s.Width(1), s.Height(26), s.Background(c.line))
+		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX), s.Gap(5), s.Align(s.Center)).OnScroll(a.scrollBranches).Children(func() {
+			for _, b := range a.branches {
+				selected := b == a.branch
+				ink, sub := c.ink, c.muted
+				el := ui.Row().Style(s.Width(264), s.Height(50), s.NoShrink(true), s.Align(s.Center), s.Radius(8), s.Gap(3))
+				if selected {
+					ink = c.accent
+					sub = c.accent
+					el.Style(s.Background(c.tint))
+				}
+				el.ContextMenu(func(m *ui.Menu) {
+					m.Item("分支与版本").OnClick(a.historyPanel)
+					m.Item("复制提交 SHA").OnClick(func() { a.copy(b.ID) })
+				})
+				el.Children(func() {
+					title := a.title(b)
+					row(b.Name, func() {
+						if selected {
+							a.historyPanel()
+						} else {
+							a.switchTo(b)
+						}
+					}, c).Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(4, 10)).Tooltip(b.Name + " · " + title + "\n" + a.history.ByID[b.ID].Summary).Children(func() {
+						ui.Column().Style(s.Grow(1), s.Gap(2), s.MinWidth(0)).Children(func() {
+							label(b.Name, 12, sub).Style(s.MaxLines(1), s.FontWeight(600))
+							label(title, 13, ink).Style(s.MaxLines(1), s.FontWeight(550))
+						})
+					})
+					if selected {
+						ui.Column().Style(s.Width(27), s.Padding(0, 3, 0, 0)).Children(func() {
+							for _, v := range []struct {
+								name string
+								dir  int
+							}{{"上一阶段", 1}, {"下一阶段", -1}} {
+								row(v.name, func() { a.move(0, v.dir) }, c).Style(s.Height(22), s.Padding(0), s.Justify(s.Center)).Tooltip(v.name).Children(func() {
+									chevron(v.dir > 0, false, c.accent)
+								})
+							}
+						})
+					}
+				})
+				if selected {
+					a.ctx.After(time.Millisecond, func() { el.ScrollIntoView(ui.ScrollIntoViewOptions{}) })
+				}
+			}
+		})
+		ui.Dynamic(func() {
+			if msg := a.status.Get(); msg != "" {
+				ui.Spinner()
+				label(msg, 12, c.muted)
+				small("取消", func() {
+					if a.cancel != nil {
+						a.cancel()
+					}
+				}, c)
+			} else if a.project != nil {
+				row("获取更新", func() { a.load(a.project, true) }, c).Style(s.NoShrink(true), s.BorderWidth(1), s.BorderColor(c.line)).Children(func() { label("↻", 18, c.accent); label("获取更新", 13, c.ink) })
+			}
+		})
+	})
+}
+func (a *App) scrollBranches(e ui.ScrollEvent) bool {
+	if e.Momentum || time.Since(a.wheel) < 240*time.Millisecond {
+		return true
+	}
+	x, y := float64(e.DX), float64(e.DY)
+	if math.Max(math.Abs(x), math.Abs(y)) < 2 {
+		return true
+	}
+	a.wheel = time.Now()
+	if math.Abs(x) > math.Abs(y) {
+		a.move(int(math.Copysign(1, x)), 0)
+	} else {
+		a.move(0, -int(math.Copysign(1, y)))
+	}
+	return true
+}
+func (a *App) manager(c palette) {
+	ui.ScrollView().Style(s.Grow(1), s.Align(s.Center), s.Padding(55, 24)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.MaxWidth(620), s.Gap(14), s.Padding(28), s.Background(c.paper), s.Radius(14), s.BorderColor(c.line), s.BorderWidth(1)).Children(func() {
+			if a.panel.Peek() == "remove" && a.target != nil {
+				label("移除 "+a.target.Name()+"？", 20, c.ink)
+				label("将删除 Reader 管理的本地裸仓库及阅读位置。远程仓库不受影响。", 14, c.muted)
+				ui.Row().Style(s.Gap(10)).Children(func() { ui.Button("取消").OnClick(a.back); ui.Button("确认移除").OnClick(a.remove) })
+				return
+			}
+			ui.Row().Style(s.Align(s.Center), s.Gap(10)).Children(func() {
+				logo(32, c)
+				label("阅读仓库", 22, c.ink).Style(s.FontWeight(650))
+				space()
+				if a.project != nil {
+					small("返回", a.back, c)
+				}
+			})
+			label("添加远程 Git 仓库。首次完整下载，之后可离线阅读。", 14, c.muted)
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.TextInput(a.draft).Placeholder("owner/repo、HTTPS 或 SSH 地址").OnSubmit(a.add).Style(s.Grow(1), s.Height(38)).Label("远程地址").AutoFocus()
+				ui.PrimaryButton("添加仓库").OnClick(a.add).Style(s.Height(38))
+			})
+			if a.state == nil {
+				return
+			}
+			for _, p := range a.state.Projects {
+				ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+					row(p.Name(), func() { a.load(p, false) }, c).Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+						ui.Column().Style(s.Gap(4)).Children(func() {
+							label(p.Name(), 15, c.ink).Style(s.FontWeight(600))
+							label(p.URL, 12, c.muted).Style(s.MaxLines(1))
+						})
+					})
+					small("移除", func() {
+						if !a.busy() {
+							a.target = p
+							a.panel.Set("remove")
+						}
+					}, c)
+				})
+			}
+		})
+	})
+}
+func (a *App) statusLine(c palette) {
+	b := a.branch
+	h := a.history.ByID[b.ID]
+	ui.Row().Style(s.Height(42), s.Padding(0, 15), s.Gap(10), s.Align(s.Center)).Children(func() {
+		v := fmt.Sprintf("%d / %d", len(b.Stages)-b.Index(), len(b.Stages))
+		if b.Index() < 0 {
+			v = "固定快照"
+		}
+		small("版本历史  ·  "+v, a.historyPanel, c)
+		label(h.Date+"   "+h.ID[:8], 12, c.muted).Tooltip(h.ID)
+		label(strings.ReplaceAll(h.Summary, "\n", " "), 13, c.muted).Style(s.Grow(1), s.MaxLines(1)).Tooltip(h.Summary)
+		if a.tree.Before != "" {
+			counts(a.tree.Nodes["."], c)
+		}
+		text := "原始树"
+		if b.Raw {
+			text = "语义树"
+		}
+		small(text, func() { a.remember(); b.Raw = !b.Raw; a.render() }, c)
+	})
+}

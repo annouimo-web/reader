@@ -132,7 +132,10 @@ func (d *Document) resolve(link string) (string, string) {
 	return p, u.Fragment
 }
 func (d *Document) View(ctx context.Context, anchor string, follow func(string, string, bool), old bool) {
-	o := &markdown.Options{Extensions: parser.Default | parser.ExtDollarMath, Anchor: func() string { return anchor }}
+	o := &markdown.Options{Extensions: parser.Default | parser.ExtDollarMath, Theme: &markdown.Theme{FontSize: 16, LineHeight: 1.58, BlockSpacing: 0.95}}
+	if anchor != "" {
+		o.Anchor = ui.NewSignal(anchor).Get
+	}
 	o.OnLink = func(link string) {
 		if p, a := d.resolve(link); p != "" {
 			follow(p, a, old)

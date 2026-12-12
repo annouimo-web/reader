@@ -86,12 +86,13 @@ func (r Repo) Fetch(ctx context.Context) error {
 	if f := strings.Fields(out); len(f) >= 3 && f[0] == "ref:" && strings.HasPrefix(f[1], "refs/heads/") {
 		head = f[1]
 	}
+	if head == "" {
+		return fmt.Errorf("远程未提供默认分支，已保留上次的快照")
+	}
 	if _, e = r.Run(ctx, "fetch", "--atomic", "--prune", "--no-recurse-submodules", "origin", refspec); e != nil {
 		return e
 	}
-	if head == "" {
-		return fmt.Errorf("已更新，但远程未提供默认分支")
-	}
+
 	_, e = r.Run(ctx, "symbolic-ref", "HEAD", head)
 	return e
 }

@@ -43,10 +43,10 @@ func ViewSource(d *Document, diff bool) *Source {
 	v := &Source{}
 	b := buffer(d.Path, d.Text)
 	if diff {
-		v.Diff = &editor.DiffState{Old: buffer(d.Path, d.Old), New: b, Layout: editor.DiffSplit}
+		v.Diff = &editor.DiffState{Old: buffer(d.Path, d.Old), New: b, Layout: editor.DiffSplit, Wrap: true, ContextLines: 8}
 		editor.DiffView(v.Diff).Style(style.Grow(1), style.Width(style.Fill))
 	} else {
-		v.Code = &editor.State{Buffer: b, ReadOnly: true, NoScrollPastEnd: true}
+		v.Code = &editor.State{Buffer: b, ReadOnly: true, SoftWrap: true, NoScrollPastEnd: true}
 		editor.View(v.Code).Style(style.Grow(1), style.Width(style.Fill))
 	}
 	return v
