@@ -20,6 +20,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -57,7 +58,7 @@ func (r Repo) Run(ctx context.Context, args ...string) (string, error) {
 // 合并节点须区分从任一父提交自然继承的 commits.toml 与真正新写入的标注。
 // 不能只凭相对第一父的差异认定新语义阶段；用真实 Git 测试覆盖侧支继承和新集成标注。
 func (r Repo) Markers(ctx context.Context) (map[string]string, error) {
-	out, err := r.Run(ctx, "log", "--branches", "--full-history", "--sparse", "--diff-merges=first-parent", "--no-renames", "--raw", "--no-abbrev", "--format=%H", "--", "commits.toml")
+	out, err := r.Run(ctx, "log", "--branches", "--full-history", "--sparse", "--diff-merges=combined", "--no-renames", "--raw", "--no-abbrev", "--format=%H", "--", "commits.toml")
 	if err != nil {
 		return nil, err
 	}
@@ -65,12 +66,21 @@ func (r Repo) Markers(ctx context.Context) (map[string]string, error) {
 	var id string
 	for line := range strings.Lines(out) {
 		f := strings.Fields(line)
+		if len(f) == 0 {
+			continue
+		}
 		if len(f) == 1 {
 			id = f[0]
 		}
-		if len(f) >= 5 && strings.HasPrefix(f[0], ":") && strings.HasPrefix(f[1], "100") {
+		// Combined raw records list only paths differing from every parent.
+		parents := len(f[0]) - len(strings.TrimLeft(f[0], ":"))
+		if parents > 0 && len(f) >= 2*parents+4 && strings.HasPrefix(f[parents], "100") {
+			blob := f[2*parents+1]
+			if slices.Contains(f[parents+1:2*parents+1], blob) {
+				continue
+			}
 			ids = append(ids, id)
-			objects = append(objects, f[3])
+			objects = append(objects, blob)
 		}
 	}
 	m := map[string]string{}
@@ -94,6 +104,9 @@ func (r Repo) Markers(ctx context.Context) (map[string]string, error) {
 			return nil, e
 		}
 		f := strings.Fields(line)
+		if len(f) == 0 {
+			continue
+		}
 		if len(f) != 3 {
 			return nil, fmt.Errorf("无法读取阶段标注")
 		}

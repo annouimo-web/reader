@@ -132,7 +132,11 @@ func (r Repo) Read(ctx context.Context, f Entry, max int64) (string, error) {
 	return r.Run(ctx, "cat-file", "blob", f.ID)
 }
 
-type Change struct{ Kind, Old string }
+type Change struct {
+	Kind, Old      string
+	Added, Removed int
+	Known          bool
+}
 
 // 同一对固定快照的路径变化与增删行数优先由系统 Git 批量取得，
 // 保留 rename、类型互换及二进制/未知行数信息，不逐个读取文件自算行数。
@@ -141,20 +145,48 @@ func (r Repo) Diff(ctx context.Context, from, to string) (map[string]Change, err
 	if from == "" {
 		return m, nil
 	}
-	out, e := r.Run(ctx, "diff", "--no-ext-diff", "--no-textconv", "--name-status", "-z", "-M", from, to, "--")
+	out, e := r.Run(ctx, "diff", "--no-ext-diff", "--no-textconv", "--raw", "--numstat", "-z", "-M", from, to, "--")
 	if e != nil {
 		return nil, e
 	}
 	f := strings.Split(out, "\x00")
-	for len(f) >= 3 {
-		k, p := f[0][:1], f[1]
+	for len(f) > 1 && strings.HasPrefix(f[0], ":") {
+		fields := strings.Fields(f[0])
+		if len(fields) < 5 {
+			return nil, fmt.Errorf("无效 Git 差异")
+		}
+		k, p := fields[4][:1], f[1]
 		f = f[2:]
 		old := p
-		if k == "R" {
+		if k == "R" && len(f) > 0 {
 			p = f[0]
 			f = f[1:]
 		}
-		m[p] = Change{k, old}
+		m[p] = Change{Kind: k, Old: old}
+	}
+	for len(f) > 1 {
+		stat := strings.SplitN(f[0], "\t", 3)
+		f = f[1:]
+		if len(stat) != 3 {
+			return nil, fmt.Errorf("无效 Git 行数")
+		}
+		p := stat[2]
+		if p == "" && len(f) >= 2 {
+			p = f[1]
+			f = f[2:]
+		}
+		c, ok := m[p]
+		if !ok {
+			continue
+		}
+		a, ea := strconv.Atoi(stat[0])
+		d, ed := strconv.Atoi(stat[1])
+		if ea == nil && ed == nil {
+			c.Added += a
+			c.Removed += d
+			c.Known = true
+		}
+		m[p] = c
 	}
 	return m, nil
 }

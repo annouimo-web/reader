@@ -56,7 +56,9 @@ import (
 )
 
 type Node struct {
-	Path string
+	Path  string
+	Rank  int
+	Added bool
 	Info
 	Prior                                  Info
 	Change                                 repository.Change
@@ -105,16 +107,22 @@ func Load(ctx context.Context, r repository.Repo, id, before string) (*Snapshot,
 	if err != nil || oldErr != nil {
 		t.Warning = "semantic.toml 无法解析或读取，已停用语义比较"
 	}
+	// A historical object may share a path with a current object of another type.
+	shadows := map[string]*Node{}
 	var add func(string, bool) *Node
 	add = func(p string, dir bool) *Node {
-		if n := t.Nodes[p]; n != nil {
+		index := t.Nodes
+		if n := index[p]; n != nil && n.Dir != dir {
+			index = shadows
+		}
+		if n := index[p]; n != nil {
 			return n
 		}
 		n := &Node{Path: p, Dir: dir}
 		if !dir {
 			n.Change = changes[p]
 		}
-		t.Nodes[p] = n
+		index[p] = n
 		if p != "." {
 			up := add(parent(p), true)
 			up.Children = append(up.Children, n)
@@ -125,22 +133,22 @@ func Load(ctx context.Context, r repository.Repo, id, before string) (*Snapshot,
 	for p := range files {
 		add(p, false)
 	}
-	// Deleted descendants cannot live below a file which replaced a directory.
 	for p, ch := range changes {
 		if ch.Kind == "D" {
-			q := parent(p)
-			for q != "." && files[q].ID == "" {
-				q = parent(q)
-			}
-			if q == "." && t.Nodes[p] == nil {
-				add(p, false)
-			}
+			add(p, false)
+		}
+	}
+	existed := map[string]bool{}
+	for p := range old {
+		for q := parent(p); q != "." && !existed[q]; q = parent(q) {
+			existed[q] = true
 		}
 	}
 	t.Columns = []*Node{root}
 	root.Column = true
 	for _, p := range current["."].Columns {
 		if n := t.Nodes[p]; n != nil && n.Dir && !n.Column && hasCurrent(n, files) {
+			n.Rank = len(t.Columns)
 			n.Column = true
 			t.Columns = append(t.Columns, n)
 		}
@@ -158,12 +166,16 @@ func Load(ctx context.Context, r repository.Repo, id, before string) (*Snapshot,
 			if !c.Deleted {
 				n.Deleted = false
 			}
+			if c.Metadata() {
+				continue
+			}
 			n.Marked = n.Marked || c.Marked
 			n.Semantic = n.Semantic || c.Semantic
 			for i, v := range c.Counts {
 				n.Counts[i] += v
 			}
 		}
+		n.Added = before != "" && n.Dir && p != "." && !n.Deleted && !existed[p]
 		n.Info = current.info(p, n.Dir)
 		q := p
 		if n.Change.Kind == "R" {
@@ -173,7 +185,7 @@ func Load(ctx context.Context, r repository.Repo, id, before string) (*Snapshot,
 		if n.Deleted {
 			n.Info = n.Prior
 		}
-		if before != "" && t.Warning == "" && !n.Deleted && n.Change.Kind != "A" && n.Info != n.Prior {
+		if before != "" && t.Warning == "" && !n.Deleted && !n.Added && n.Change.Kind != "A" && n.Info != n.Prior {
 			n.Semantic = true
 		} else {
 			n.Prior = n.Info
@@ -191,6 +203,15 @@ func Load(ctx context.Context, r repository.Repo, id, before string) (*Snapshot,
 		sort.Slice(n.Children, func(i, j int) bool {
 			a, b := n.Children[i], n.Children[j]
 			x, y := priority(a), priority(b)
+			if a.Column && b.Column {
+				return a.Rank < b.Rank
+			}
+			if x == y && a.Column != b.Column {
+				return a.Column
+			}
+			if a.Path == b.Path {
+				return !a.Deleted && b.Deleted
+			}
 			if x != y {
 				return x < y
 			}
@@ -211,6 +232,9 @@ func hasCurrent(n *Node, m map[string]repository.Entry) bool {
 	return slices.ContainsFunc(n.Children, func(c *Node) bool { return hasCurrent(c, m) })
 }
 func priority(n *Node) int {
+	if n.Column {
+		return 4
+	}
 	p := strings.ToLower(base(n.Path))
 	if strings.HasPrefix(p, "readme.") {
 		return 0
@@ -233,7 +257,7 @@ func priority(n *Node) int {
 var secondary = regexp.MustCompile(`^(go\.(mod|sum|work)|package(-lock)?\.json|pyproject\.toml|cargo\.toml|.*\.lock|makefile|dockerfile|license.*|changelog.*|.*\.config\..*|tsconfig.*\.json|\..+|.*\.min\.(js|css))$`)
 
 func (n *Node) Compact(active string) bool {
-	if n.Path == "semantic.toml" || n.Path == "commits.toml" {
+	if n.Metadata() {
 		return true
 	}
 	if n.Marked || n.Changed() || n.Path == active || strings.HasPrefix(active, n.Path+"/") {
@@ -244,4 +268,7 @@ func (n *Node) Compact(active string) bool {
 		return strings.Contains(" .github .vscode archive records vendor third_party node_modules dist build target assets icons fonts images fixtures snapshots testdata examples notes cache generated ", " "+p+" ")
 	}
 	return secondary.MatchString(p)
+}
+func (n *Node) Metadata() bool {
+	return !n.Dir && (n.Path == "semantic.toml" || n.Path == "commits.toml")
 }
