@@ -1,6 +1,8 @@
 package main
 
 // Reader 是独立的原生桌面应用。
-// 使用 Go、MyGo 原生 UI 与系统 Git，不引入 WebView 或 JavaScript 运行时。
+// 使用 Go、MyGo 1.0 原生 UI 与系统 Git，不引入 WebView 或 JavaScript 运行时。
+// 从已做过部分验证的 v1.0.0-beta.11 起步，采用 1.0 保留模式与细粒度响应式更新；
+// 框架、CLI、文档和 Skills 版本对应，不移植旧版即时模式应用架构。
 // 应用启动时尽量少做工作；没有实际阅读请求时，不主动访问网络。
 // 旧版 Web 实现不进入新应用的运行时。
