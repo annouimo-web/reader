@@ -134,6 +134,8 @@ func (r Repo) Read(ctx context.Context, f Entry, max int64) (string, error) {
 
 type Change struct{ Kind, Old string }
 
+// 同一对固定快照的路径变化与增删行数优先由系统 Git 批量取得，
+// 保留 rename、类型互换及二进制/未知行数信息，不逐个读取文件自算行数。
 func (r Repo) Diff(ctx context.Context, from, to string) (map[string]Change, error) {
 	m := map[string]Change{}
 	if from == "" {

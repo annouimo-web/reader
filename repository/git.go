@@ -54,6 +54,8 @@ func (r Repo) Run(ctx context.Context, args ...string) (string, error) {
 }
 
 // Batch reads avoid spawning one Git process per historical annotation.
+// 合并节点须区分从任一父提交自然继承的 commits.toml 与真正新写入的标注。
+// 不能只凭相对第一父的差异认定新语义阶段；用真实 Git 测试覆盖侧支继承和新集成标注。
 func (r Repo) Markers(ctx context.Context) (map[string]string, error) {
 	out, err := r.Run(ctx, "log", "--branches", "--full-history", "--sparse", "--diff-merges=first-parent", "--no-renames", "--raw", "--no-abbrev", "--format=%H", "--", "commits.toml")
 	if err != nil {

@@ -8,7 +8,7 @@
 - 使用 MyGo 1.0，初始锁定 v1.0.0-beta.11，采用 1.0 原生响应式架构及对应版本的 CLI、文档和 Skills；仅因实际缺陷或明确收益考虑后续 1.0 版本升级，固定依赖，不跟踪浮动 main。旧版 Huncrow API 不作为实现接口契约。
 - 自主完成普通技术选型、实现、测试与视觉优化。实际使用 MyGo Skills、自动化操作、截图和必要的 UI 测试验证成果，而非仅检查编译。只有改变核心产品设计、数据契约或重要工程边界才提交人工讨论；不要求人工逐项审批界面细节。
 - macOS 为主要使用与最终体验验收平台，Linux 为自主开发和自动化验证平台；Windows 暂不投入专门适配。不能以 Linux 实测代替 macOS 实机验收。
-- 正式开发采用一次性自主实现与迭代，不要求逐阶段审批。以 Reader 自身、Website、电推进研究仓库及必要的最小 Git 测试夹具验证实际体验。交付可运行源码、可取得的桌面构建产物、真实操作与性能证据、简短的未解决问题说明；区分已验证与未验证的平台。
+- 正式开发采用一次性自主实现与迭代，不要求逐阶段审批。以 Reader 自身、Website、电推进研究仓库及必要的最小 Git 测试夹具验证实际体验。交付可运行源码、可取得的桌面构建产物、真实操作与性能证据、简短的未解决问题说明；区分已验证与未验证的平台。产品打磨后重新验证三类真实仓库、明暗主题和不同窗口尺寸，实际连续操作分支、阶段、目录、正文及历史图；除冷启动、内存、空闲 CPU 外记录阶段切换、目录展开与动画期间的帧稳定性，提供新版截图、可取得的构建产物与实测数据。不以静态截图代替动态体验验证。
 - 视觉参考 [ArcMD](https://github.com/Ciao1019/ArcMD)，性能参考 [Huncrow](https://github.com/Licoy/huncrow)（[官网指标源码](https://github.com/Licoy/huncrow/blob/d7b28c41f6e60ec36fb6871ed22ae585ea0fdcb8/website/i18n/zh-Hans.json)、[启动行为测试](https://github.com/Licoy/huncrow/blob/d7b28c41f6e60ec36fb6871ed22ae585ea0fdcb8/internal/app/startup_perf_test.go)）。第一阶段实测与建议目标作为参考而非门禁，核对真实环境及测量口径，尽力向同类轻量应用靠近。Huncrow 为 AGPL-3.0，仅作为研究参考，未经许可兼容性评估不直接移植其代码。
 - Huncrow 技术参考固定在 [d7b28c4](https://github.com/Licoy/huncrow/tree/d7b28c41f6e60ec36fb6871ed22ae585ea0fdcb8)，重点查看 internal/app/{languages,editor,diff,diff_overview,gitgraph}.go、internal/gitx/graph.go 与 internal/theme/，优先复用 MyGo 已有组件而非移植应用代码。该版本依赖 MyGo v0.10.0，与本分支确定的 1.0 不同，实际接口、版本兼容与视觉性能均需验证。
 - 正式开发任务下达前，此分支只用于落实设计。阶段成果经人工批准后合入 main；不擅自切换 Website、发布或修改生产配置。

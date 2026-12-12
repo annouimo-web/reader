@@ -112,6 +112,10 @@ func (a *App) render()    { a.body.Update(func(i int) int { return i + 1 }) }
 func (a *App) busy() bool { return a.status.Peek() != "" }
 
 // Workers only own immutable inputs. A late callback cannot replace a newer scene.
+// 下一轮须消除切换阶段时先清空再加载的生硬感：保留完整旧快照，
+// 新快照（含当前文件及必要资源状态）准备好后再一致地替换版本标识、树和正文。
+// 读取失败保留有效现场并说明原因；允许快速连续导航取消过期读取，
+// 不让旧回调或过期动画覆盖新现场，不混用版本。远程同步与本地阅读的并发按实际安全边界处理。
 func (a *App) work(label string, job func(context.Context) func()) {
 	if a.cancel != nil {
 		a.cancel()

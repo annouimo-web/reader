@@ -8,6 +8,11 @@ import (
 	"time"
 )
 
+// 进一步参考 Huncrow 的 gitx/graph.go 和 app/gitgraph.go 的视觉与操作体验：
+// 清晰的轨道排列、转折、连线和颜色，紧凑提交行，突出分支头、合并和当前阅读节点。
+// 保留 Reader 的语义阶段层次，普通提交弱化但真实可见，不虚构拓扑、不折叠分组。
+// 长历史按需呈现，定位和滚动平滑；保持真实父子关系并验证复杂分叉合并。
+// 参考实现思路，不直接移植 AGPL 代码。
 func (a *App) graph(c palette) {
 	if a.branch == nil {
 		return

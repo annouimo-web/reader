@@ -30,6 +30,8 @@ func (a *App) pathMenu(m *ui.Menu, p string, old bool) {
 		m.Item("在 GitHub 打开").OnClick(func() { a.ctx.OpenURL(u) })
 	}
 }
+// 保留首版已具备的原生 Markdown、源码及左右 Diff 阅读体验，不重做通用阅读设施。
+// 验证进入/返回、差异折叠展开、选择复制和跨阶段滚动位置恢复，保证连续阅读。
 func (a *App) document(c palette) {
 	b, d := a.branch, a.doc
 	diff := d != nil && d.Diff && b.Mode == "diff"

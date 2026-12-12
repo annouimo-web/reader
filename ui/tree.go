@@ -15,6 +15,8 @@ import (
 var icons embed.FS
 var parsed = map[string]*ui.SVG{}
 
+// 保留现有彩色目录图标，优先参考 Material Icon Theme 上游名称与扩展名映射扩大覆盖。
+// 图标颜色由类型决定，不随机分配，也不随 Git 状态改变；未知名称自然回退。
 func icon(n *navigation.Node, size float32) {
 	f := strings.ToLower(path.Base(n.Path))
 	k := strings.TrimPrefix(path.Ext(f), ".")
@@ -70,6 +72,11 @@ func chevron(up, side bool, col s.Color) {
 		p.StrokePolyline([][2]float32{{x - 4, y - v}, {x, y + v}, {x + 4, y - v}}, 1.5, col)
 	})
 }
+// 目标：文件名称和目录名称按真实 Git 状态着色（新增绿、修改琥珀、删除红，
+// 删除文件可带删除线；仍存在但内部有变化的目录为修改色）。关注列入口用箭头表达，
+// 不再用强调色覆盖名称的 Git 状态。语义变化单独表达，图标保留类型色。
+// 文件优先显示增删行数，折叠目录显示后代文件数量，展开后避免重复汇总；
+// 未知或二进制行数不伪造为零。两个根元数据 TOML 始终弱化。
 func counts(n *navigation.Node, c palette) {
 	for i, v := range n.Counts {
 		if v > 0 {
@@ -85,6 +92,8 @@ func counts(n *navigation.Node, c palette) {
 		}
 	}
 }
+// 关注列共用轻量阅读空间；无 columns 时同样保持紧凑的工程全貌，
+// name 与 method 就近排版，原始路径按需查看，不将三者横向分散到整个窗口。
 func (a *App) overview(c palette) {
 	a.statusLine(c)
 	b := a.branch
@@ -159,6 +168,10 @@ func details(n *navigation.Node, c palette) {
 		label(n.Method, 12, c.muted)
 	}
 }
+// 默认展开依据整列实际可用空间和文字换行高度，而非各目录独立估算。
+// 兼顾宏观结构、语义与变化优先，保留 leaf 和用户主动展开/折叠的行为。
+// 展开、折叠与版本演进时，稳定身份的节点平滑移动，新旧节点自然出现、消失；
+// 不因过渡阻断连续操作或破坏阅读位置。
 func (a *App) children(c palette, parent *navigation.Node, depth int, change *ui.Signal[int]) {
 	b := a.branch
 	var compact []*navigation.Node
