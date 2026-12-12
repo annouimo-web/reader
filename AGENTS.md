@@ -6,6 +6,9 @@
 - 形成有独立阅读价值的阶段成果时，在同一提交中更新根目录 commits.toml，表达真实成果及其意义；只保留当前节点，不逐提交标注，不追加历史列表或填写自身 SHA。普通提交不必修改该文件。
 - 原生版是后继实现，不以 Web 兼容为目标。旧版只作产品与研究参考；不建设平行 Git 设施或 WebView。保持精简，优先使用成熟工具已有能力。
 - 自主完成普通技术选型、实现、测试与视觉优化。实际使用 MyGo Skills、自动化操作、截图和必要的 UI 测试验证成果，而非仅检查编译。只有改变核心产品设计、数据契约或重要工程边界才提交人工讨论；不要求人工逐项审批界面细节。
+- macOS 为主要使用与最终体验验收平台，Linux 为自主开发和自动化验证平台；Windows 暂不投入专门适配。不能以 Linux 实测代替 macOS 实机验收。
+- 正式开发采用一次性自主实现与迭代，不要求逐阶段审批。以 Reader 自身、Website、电推进研究仓库及必要的最小 Git 测试夹具验证实际体验。交付可运行源码、可取得的桌面构建产物、真实操作与性能证据、简短的未解决问题说明；区分已验证与未验证的平台。
+- 视觉参考 [ArcMD](https://github.com/Ciao1019/ArcMD)，性能参考 [Huncrow](https://github.com/Licoy/huncrow)（[官网指标源码](https://github.com/Licoy/huncrow/blob/d7b28c41f6e60ec36fb6871ed22ae585ea0fdcb8/website/i18n/zh-Hans.json)、[启动行为测试](https://github.com/Licoy/huncrow/blob/d7b28c41f6e60ec36fb6871ed22ae585ea0fdcb8/internal/app/startup_perf_test.go)）。第一阶段实测与建议目标作为参考而非门禁，核对真实环境及测量口径，尽力向同类轻量应用靠近。Huncrow 为 AGPL-3.0，仅作为研究参考，未经许可兼容性评估不直接移植其代码。
 - 正式开发任务下达前，此分支只用于落实设计。阶段成果经人工批准后合入 main；不擅自切换 Website、发布或修改生产配置。
 
 ## 历史参考
