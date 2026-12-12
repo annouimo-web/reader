@@ -6,7 +6,7 @@ package reading
 // 公式基线、明暗主题、复制和异常降级。不假定已完整兼容 KaTeX。
 // 验证最终版本独立公式居中、中文混排及主题一致性，保留首版原生排版成果。
 import (
-	"github.com/annouimo-web/reader/reading/tex"
+	"github.com/Annouimo/Arbor/reading/tex"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"

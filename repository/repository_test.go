@@ -42,11 +42,11 @@ func TestRemoteLifecycle(t *testing.T) {
 	second := commit("two")
 	git("branch", "obsolete")
 	wrapper := filepath.Join(root, "ssh")
-	if err := os.WriteFile(wrapper, []byte("#!/bin/sh\nexec git-upload-pack \"$READER_FIXTURE\"\n"), 0700); err != nil {
+	if err := os.WriteFile(wrapper, []byte("#!/bin/sh\nexec git-upload-pack \"$ARBOR_FIXTURE\"\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", root+":"+os.Getenv("PATH"))
-	t.Setenv("READER_FIXTURE", remote)
+	t.Setenv("ARBOR_FIXTURE", remote)
 	t.Setenv("HOME", root)
 	r, err := Clone(ctx, root, "ssh://git@fixture.test/project.git")
 	if err != nil {
@@ -74,7 +74,7 @@ func TestRemoteLifecycle(t *testing.T) {
 	read(first, "rev-parse", "primary")
 	read(third, "rev-parse", "new")
 	read("two", "show", second+":file")
-	t.Setenv("READER_FIXTURE", filepath.Join(root, "missing"))
+	t.Setenv("ARBOR_FIXTURE", filepath.Join(root, "missing"))
 	if r.Fetch(ctx) == nil {
 		t.Fatal("expected a failed fetch")
 	}

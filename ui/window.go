@@ -5,7 +5,7 @@ package ui
 // ArcMD 是视觉与交互品质标杆，不是外观模板；实际运行并对照其排版与界面细节。
 // Huncrow 是同框架原生应用的性能参考：https://huncrow.com/zh-hans/
 // 官方网站源码 d7b28c41 宣传约 42 ms 冷启、80 MB 内存及 120 fps，
-// 这些是上游公布的数据，未独立实测，不直接作为 Reader 验收门禁。
+// 这些是上游公布的数据，未独立实测，不直接作为 Arbor 验收门禁。
 // 重视冷启动、稳定内存、空闲 CPU、阶段切换及长文滚动；分别测量首帧和
 // 真实仓库可交互就绪时间，注明平台、硬件、仓库、缓存状态及统计口径。
 // 优先让必要内容可读可操作，非必要历史图和正文等按需加载，避免重复工作。
@@ -100,7 +100,7 @@ func (a *App) View() {
 	a.ctx = ui.Current()
 	light, dark := ui.LightTheme().WithAccent(colors(false).accent), ui.DarkTheme().WithAccent(colors(true).accent)
 	a.ctx.SetThemes(light, dark)
-	if os.Getenv("READER_DARK") == "1" {
+	if os.Getenv("ARBOR_DARK") == "1" {
 		a.ctx.SetTheme(dark)
 	}
 	ui.Shortcut(0, ui.KeyEscape, a.back)
@@ -154,12 +154,12 @@ func (a *App) View() {
 }
 func (a *App) bar(c palette) {
 	ui.Row().Style(s.Height(46), s.NoShrink(true), s.Padding(4, 10), s.Align(s.Center), s.Gap(9), s.Background(c.paper), s.BorderWidth(0, 0, 1, 0), s.BorderColor(c.line)).Children(func() {
-		name := "Reader"
+		name := "Arbor"
 		if a.project != nil {
 			name = a.project.Name()
 		}
 		row("选择仓库", a.manage, c).Style(s.NoShrink(true), s.MaxWidth(func() float32 { return min(230, a.ctx.Size().Get().Width*.21) })).Children(func() {
-			logo(20, c)
+			logo(24)
 			label(name, 14, c.ink).Style(s.FontWeight(650), s.MaxLines(1)).Tooltip(name)
 			chevron(false, false, c.muted)
 		})
@@ -219,6 +219,9 @@ func (a *App) bar(c palette) {
 			if msg := a.status.Get(); msg != "" && msg != "读取阶段" && msg != "打开文件" {
 				ui.Spinner()
 				label(msg, 12, c.muted)
+				if msg == "打开工作区" {
+					return
+				}
 				small("取消", func() {
 					if a.cancel != nil {
 						a.cancel()
@@ -259,13 +262,13 @@ func (a *App) manager(c palette) {
 		ui.Column().Style(s.Width(s.Fill), s.MaxWidth(620), s.Gap(14), s.Padding(28), s.Background(c.paper), s.Radius(14), s.BorderColor(c.line), s.BorderWidth(1)).Children(func() {
 			if a.panel.Peek() == "remove" && a.target != nil {
 				label("移除 "+a.target.Name()+"？", 20, c.ink)
-				label("将删除 Reader 管理的本地裸仓库及阅读位置。远程仓库不受影响。", 14, c.muted)
+				label("将删除 Arbor 管理的本地裸仓库及阅读位置。远程仓库不受影响。", 14, c.muted)
 				ui.Row().Style(s.Gap(10)).Children(func() { ui.Button("取消").OnClick(a.back); ui.Button("确认移除").OnClick(a.remove) })
 				return
 			}
 			ui.Row().Style(s.Align(s.Center), s.Gap(10)).Children(func() {
-				logo(32, c)
-				label("阅读仓库", 22, c.ink).Style(s.FontWeight(650))
+				logo(36)
+				label("Arbor", 22, c.ink).Style(s.FontWeight(650))
 				space()
 				if a.project != nil {
 					small("返回", a.back, c)

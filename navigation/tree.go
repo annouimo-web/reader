@@ -45,7 +45,7 @@ package navigation
 // 完整表达变化及统计，必要时可阅读上一阶段被删除的对象，不改变当前真实结构。
 import (
 	"context"
-	"github.com/annouimo-web/reader/repository"
+	"github.com/Annouimo/Arbor/repository"
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
 	"path"

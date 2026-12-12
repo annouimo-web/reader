@@ -1,4 +1,4 @@
-module github.com/annouimo-web/reader
+module github.com/Annouimo/Arbor
 
 go 1.27.3
 

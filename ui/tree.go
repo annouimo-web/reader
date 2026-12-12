@@ -3,7 +3,7 @@ package ui
 import (
 	"embed"
 	"fmt"
-	"github.com/annouimo-web/reader/navigation"
+	"github.com/Annouimo/Arbor/navigation"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"maps"
@@ -85,14 +85,16 @@ func icon(n *navigation.Node, size float32) {
 		ui.Image(img).Style(s.Width(size), s.Height(size), s.NoShrink(true))
 	}
 }
-func logo(z float32, c palette) {
-	ui.Box().Style(s.Width(z), s.Height(z), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Fill(r, c.accent, z*.25)
-		for _, x := range []float32{.21, .53} {
-			p.Fill(ui.Rect{X: r.X + x*z, Y: r.Y + .25*z, W: z * .26, H: z * .5}, c.paper, z*.045)
-		}
-		p.Line(r.X+.6*z, r.Y+.36*z, r.X+.72*z, r.Y+.36*z, 1.5, c.accent)
-	})
+
+//go:embed arbor.png
+var logoPNG []byte
+var brand *ui.Bitmap
+
+func logo(z float32) {
+	if brand == nil {
+		brand, _ = ui.DecodeBitmapScaled(logoPNG, 96)
+	}
+	ui.Image(brand).Style(s.Width(z), s.Height(z), s.NoShrink(true))
 }
 func chevron(up, side bool, col s.Color) {
 	ui.Box().Style(s.Width(10), s.Height(17), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -179,7 +181,7 @@ func (a *App) column(c palette, n *navigation.Node, i int, width func() float32)
 		ui.Column().Style(s.Padding(8, 10), s.Gap(3), s.BorderWidth(0, 0, 1, 0), s.BorderColor(c.line)).Tooltip(n.Path).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(7)).Children(func() {
 				if i == 0 {
-					logo(18, c)
+					logo(19)
 				} else {
 					icon(n, 19)
 				}

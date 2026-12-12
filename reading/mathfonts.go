@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/annouimo-web/reader/reading/tex"
+	"github.com/Annouimo/Arbor/reading/tex"
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"

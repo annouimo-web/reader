@@ -1,8 +1,8 @@
 {
-  "name": "Reader",
-  "slug": "reader",
-  "identifier": "web.annouimo.reader",
-  "version": "0.1.0",
+  "name": "Arbor",
+  "slug": "arbor",
+  "identifier": "io.github.annouimo.arbor",
+  "version": "0.2.0",
   "icon": "resources/icon.png",
   "main": ".",
   "out": "dist",

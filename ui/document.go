@@ -2,7 +2,7 @@ package ui
 
 import (
 	"context"
-	"github.com/annouimo-web/reader/reading"
+	"github.com/Annouimo/Arbor/reading"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"net/url"

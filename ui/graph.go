@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"github.com/annouimo-web/reader/workspace"
+	"github.com/Annouimo/Arbor/workspace"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"strings"

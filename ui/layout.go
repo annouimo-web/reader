@@ -1,8 +1,8 @@
 package ui
 
 import (
-	"github.com/annouimo-web/reader/navigation"
-	"github.com/annouimo-web/reader/workspace"
+	"github.com/Annouimo/Arbor/navigation"
+	"github.com/Annouimo/Arbor/workspace"
 	"github.com/egoist/mygo/ui"
 	"slices"
 	"strings"

@@ -1,6 +1,6 @@
 package repository
 
-// 系统 Git 是 Reader 唯一的 Git 实现，也是必要的运行依赖。
+// 系统 Git 是 Arbor 唯一的 Git 实现，也是必要的运行依赖。
 // 缺少 Git 或版本不满足要求时给出明确提示，不内置 Git，
 // 不引入 go-git、libgit2 或通过 GitHub API 回退读取。
 // 首版不依赖 GitHub API，不建设所有者发现、关注、Actions、Pages、

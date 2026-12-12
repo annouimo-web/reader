@@ -17,7 +17,7 @@ package navigation
 // 不要求关注目录另外声明 name 或 method，不规定列数上限。
 import (
 	"context"
-	"github.com/annouimo-web/reader/repository"
+	"github.com/Annouimo/Arbor/repository"
 	"github.com/pelletier/go-toml/v2"
 )
 

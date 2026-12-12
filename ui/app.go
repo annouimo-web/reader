@@ -3,10 +3,10 @@ package ui
 import (
 	"context"
 	"fmt"
-	"github.com/annouimo-web/reader/navigation"
-	"github.com/annouimo-web/reader/reading"
-	"github.com/annouimo-web/reader/repository"
-	"github.com/annouimo-web/reader/workspace"
+	"github.com/Annouimo/Arbor/navigation"
+	"github.com/Annouimo/Arbor/reading"
+	"github.com/Annouimo/Arbor/repository"
+	"github.com/Annouimo/Arbor/workspace"
 	"github.com/egoist/mygo/ui"
 	"os"
 
@@ -47,17 +47,21 @@ func New() *App {
 	return &App{rev: ui.NewSignal(0), body: ui.NewSignal(0), panel: ui.NewSignal(""), status: ui.NewSignal(""), message: ui.NewSignal(""), draft: ui.NewSignal("")}
 }
 func (a *App) start() {
-	s, err := workspace.Open()
+	a.work("打开工作区", func(ctx context.Context) func() {
+		s, err := workspace.Open()
+		if err == nil {
+			err = repository.Check(ctx)
+		}
+		return func() { a.restore(s, err) }
+	})
+}
+func (a *App) restore(s *workspace.State, err error) {
 	if err != nil {
 		a.message.Set(err.Error())
 		return
 	}
 	a.state = s
-	if err = repository.Check(context.Background()); err != nil {
-		a.panel.Set("repos")
-		a.message.Set(err.Error())
-		return
-	}
+
 	for _, p := range s.Projects {
 		if p.Folder == s.Selected {
 			a.load(p, false)

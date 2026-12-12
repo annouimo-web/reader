@@ -39,15 +39,33 @@ func Open() (*State, error) {
 	if err != nil {
 		return nil, err
 	}
-	root := filepath.Join(dir, "Reader")
-	s := &State{Root: root}
-	if err = os.MkdirAll(root, 0700); err != nil {
+	return openAt(dir)
+}
+func openAt(dir string) (*State, error) {
+	root := filepath.Join(dir, "Arbor")
+	if err := os.MkdirAll(root, 0700); err != nil {
 		return nil, err
 	}
-	b, err := os.ReadFile(filepath.Join(root, "workspace.json"))
-	if os.IsNotExist(err) {
-		return s, nil
+	current, err := readState(root)
+	if !os.IsNotExist(err) {
+		return current, err
 	}
+	legacy, err := readState(filepath.Join(dir, "Reader"))
+	if os.IsNotExist(err) {
+		return &State{Root: root}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("读取 Reader 工作区失败：%w", err)
+	}
+	if err = legacy.migrate(root); err != nil {
+		return nil, fmt.Errorf("迁移 Reader 工作区失败，旧数据已保留：%w", err)
+	}
+	return legacy, nil
+}
+func readState(root string) (*State, error) {
+	s := &State{Root: root}
+	b, err := os.ReadFile(filepath.Join(root, "workspace.json"))
+
 	if err != nil {
 		return nil, err
 	}

@@ -32,6 +32,8 @@ files."mathfonts.go" = { name = "数学字体与墨迹测量" }
 ["workspace"]
 name = "阅读工作区"
 files."workspace.go" = { name = "阅读来源与持久状态" }
+files."migration.go" = { name = "旧版工作区迁移", method = "保留旧副本，完整复制后一次生效" }
+files."migration_test.go" = { name = "升级与首次安装测试" }
 files."session.go" = { name = "独立分支阅读现场", method = "相邻语义阶段比较与恢复" }
 files."history.go" = { name = "语义提交历史", method = "真实多分支 Git 图 + commits.toml 语义标注" }
 files."history_test.go" = { name = "分叉、合并与阶段恢复测试" }
@@ -64,3 +66,7 @@ leaf = true
 ["reading/fonts"]
 name = "离线数学字体"
 leaf = true
+
+["resources"]
+name = "应用图标"
+files."arbor-icon.svg" = { name = "生长", method = "平台图标与界面标识的矢量源" }

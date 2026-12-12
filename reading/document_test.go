@@ -2,7 +2,7 @@ package reading
 
 import (
 	"context"
-	"github.com/annouimo-web/reader/repository"
+	"github.com/Annouimo/Arbor/repository"
 	"github.com/egoist/mygo/ui"
 	"testing"
 )

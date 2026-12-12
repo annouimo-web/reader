@@ -29,7 +29,7 @@ package workspace
 import (
 	"context"
 	"fmt"
-	"github.com/annouimo-web/reader/repository"
+	"github.com/Annouimo/Arbor/repository"
 	"github.com/pelletier/go-toml/v2"
 	"slices"
 	"strings"

@@ -1,8 +1,8 @@
 package workspace
 
 import (
-	"github.com/annouimo-web/reader/navigation"
-	"github.com/annouimo-web/reader/repository"
+	"github.com/Annouimo/Arbor/navigation"
+	"github.com/Annouimo/Arbor/repository"
 	"os"
 	"path/filepath"
 	"testing"

@@ -11,7 +11,7 @@
 - 正式开发采用一次性自主实现与迭代，不要求逐阶段审批。以 Arbor 自身、Website、电推进研究仓库及必要的最小 Git 测试夹具验证实际体验。交付可运行源码、可取得的桌面构建产物、真实操作与性能证据、简短的未解决问题说明；区分已验证与未验证的平台。产品打磨以宽桌面窗口为主要场景，窄窗口保证基本可操作及横向滚动即可，不专门投入布局适配。验证明暗主题，实际连续操作分支、阶段、目录、正文及复杂多分支历史图。保留现有启动、内存与空闲 CPU 优势，优先检查阶段过渡、目录动画与正文滚动的实际卡顿；区分像素变化采样和真实帧时间，不机械追求性能数字。提供新版截图、可取得的构建产物与实测数据；不以静态截图代替动态体验验证。
 - 视觉参考 [ArcMD](https://github.com/Ciao1019/ArcMD)，性能参考 [Huncrow](https://github.com/Licoy/huncrow)（[官网指标源码](https://github.com/Licoy/huncrow/blob/d7b28c41f6e60ec36fb6871ed22ae585ea0fdcb8/website/i18n/zh-Hans.json)、[启动行为测试](https://github.com/Licoy/huncrow/blob/d7b28c41f6e60ec36fb6871ed22ae585ea0fdcb8/internal/app/startup_perf_test.go)）。第一阶段实测与建议目标作为参考而非门禁，核对真实环境及测量口径，尽力向同类轻量应用靠近。Huncrow 为 AGPL-3.0，仅作为研究参考，未经许可兼容性评估不直接移植其代码。
 - Huncrow 技术参考固定在 [d7b28c4](https://github.com/Licoy/huncrow/tree/d7b28c41f6e60ec36fb6871ed22ae585ea0fdcb8)，重点查看 internal/app/{languages,editor,diff,diff_overview,gitgraph}.go、internal/gitx/graph.go 与 internal/theme/，优先复用 MyGo 已有组件而非移植应用代码。该版本依赖 MyGo v0.10.0，与本分支确定的 1.0 不同，实际接口、版本兼容与视觉性能均需验证。
-- 本轮设计意见在对应源码注释中维护；实际实现待正式开发任务下达。阶段成果经人工批准后合入 main；不擅自修改其他仓库、发布或修改生产配置。
+- 设计意见在对应源码注释中维护。阶段成果经人工批准后合入 main；不擅自修改其他仓库、发布或修改生产配置。
 
 ## 历史参考
 
