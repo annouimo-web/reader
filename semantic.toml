@@ -24,6 +24,7 @@ name = "内容阅读"
 files."document.go" = { name = "文档与资源呈现", method = "MyGo 原生 Markdown" }
 files."source.go" = { name = "源码与差异呈现", method = "相邻阶段左右分栏文本 Diff，整文件增删直接阅读" }
 files."math.go" = { name = "数学排版", method = "优先复用 ArcMD 纯 Go 排版核心" }
+files."mathfonts.go" = { name = "数学字体与墨迹测量" }
 
 ["workspace"]
 name = "阅读工作区"
@@ -36,3 +37,12 @@ files."history_test.go" = { name = "分叉、合并与阶段恢复测试" }
 name = "原生界面"
 method = "MyGo 1.0 Native UI"
 files."window.go" = { name = "主窗口与整体交互", method = "单排顶栏与二维阶段导航；文件阅读不挤压工程结构" }
+
+["reading/tex"]
+name = "TeX 排版核心"
+method = "ArcMD 上游子集，产出基线与绘制指令"
+leaf = true
+
+["licenses"]
+name = "依赖授权与来源"
+leaf = true

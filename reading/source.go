@@ -18,3 +18,49 @@ package reading
 // 整文件新增、删除、未变化时直接按文件类型展示完整内容，不铺满单色 Diff。
 // 仅移动或重命名且内容未变时同样直接阅读，标明路径变化；有内容变化仍展示 Diff。
 // 删除文件读取上一阶段快照，明确其状态；非文本或不支持预览的文件合理降级。
+import (
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui/editor"
+	"path"
+	"strings"
+)
+
+type Source struct {
+	Code *editor.State
+	Diff *editor.DiffState
+}
+
+func buffer(p, s string) *editor.Buffer {
+	b := editor.NewBuffer(s)
+	lang := editor.LanguageFor(p)
+	if strings.EqualFold(path.Ext(p), ".astro") {
+		lang = editor.LanguageFor("page.html")
+	}
+	b.SetLanguage(lang)
+	return b
+}
+func ViewSource(d *Document, diff bool) *Source {
+	v := &Source{}
+	b := buffer(d.Path, d.Text)
+	if diff {
+		v.Diff = &editor.DiffState{Old: buffer(d.Path, d.Old), New: b, Layout: editor.DiffSplit}
+		editor.DiffView(v.Diff).Style(style.Grow(1), style.Width(style.Fill))
+	} else {
+		v.Code = &editor.State{Buffer: b, ReadOnly: true, NoScrollPastEnd: true}
+		editor.View(v.Code).Style(style.Grow(1), style.Width(style.Fill))
+	}
+	return v
+}
+func (s *Source) Scroll() float64 {
+	if s.Diff != nil {
+		return s.Diff.ScrollY()
+	}
+	return s.Code.ScrollY()
+}
+func (s *Source) Restore(y float64) {
+	if s.Diff != nil {
+		s.Diff.SetScrollY(y)
+	} else {
+		s.Code.SetScrollY(y)
+	}
+}

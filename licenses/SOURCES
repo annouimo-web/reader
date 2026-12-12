@@ -1,0 +1,10 @@
+ArcMD 20652df69edaea5a7af4f6c77cf5d972b490afa3 (MIT)
+https://github.com/Ciao1019/ArcMD
+reading/tex (without OMML), glyph metrics and paint operations adapted
+from internal/editor/math.go and mathfonts.go. See ArcMD and Textus.
+KaTeX fonts embedded unchanged from the above revision (SIL OFL 1.1).
+See KaTeX and OFL.txt. No JavaScript renderer included.
+
+Material Icon Theme 89aa323701562b3df6faddc30f23b586a1c4ef0d
+https://github.com/material-extensions/vscode-material-icon-theme
+ui/icons, MIT, see Material.
