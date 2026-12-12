@@ -6,7 +6,6 @@ name = "Reader"
 method = "Go + MyGo 原生 UI + 系统 Git"
 columns = ["repository", "navigation", "reading", "workspace", "ui"]
 files."main.go" = { name = "应用入口" }
-files."commits.toml" = { name = "当前语义提交", method = "阶段成果描述，历史由 Git 保存" }
 
 ["repository"]
 name = "仓库读取"
