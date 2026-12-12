@@ -8,7 +8,7 @@ files."main.go" = { name = "应用入口" }
 
 ["repository"]
 name = "仓库读取"
-method = "远程 Git 仓库获取至应用管理的本地副本，仅阅读已提交内容"
+method = "完整 Bare Clone + 显式 Fetch，仅阅读已提交内容"
 files."repository.go" = { name = "仓库来源与读取边界" }
 files."git.go" = { name = "系统 Git 调用", method = "唯一 Git 实现，薄层调用" }
 
