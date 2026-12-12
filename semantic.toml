@@ -8,7 +8,7 @@ files."main.go" = { name = "应用入口" }
 
 ["repository"]
 name = "仓库读取"
-method = "完整 Bare Clone + 显式 Fetch，仅阅读已提交内容"
+method = "完整 Bare Clone + 全分支显式同步，远程权威"
 files."repository.go" = { name = "仓库来源与读取边界" }
 files."git.go" = { name = "系统 Git 调用", method = "唯一 Git 实现，薄层调用" }
 
@@ -27,7 +27,8 @@ files."math.go" = { name = "数学排版", method = "优先复用 ArcMD 纯 Go �
 ["workspace"]
 name = "阅读工作区"
 files."workspace.go" = { name = "阅读来源与持久状态" }
-files."session.go" = { name = "阅读版本与比较基准" }
+files."session.go" = { name = "阅读版本与语义比较" }
+files."history.go" = { name = "语义提交历史", method = "commits.toml + Git 历史，保留原始提交入口" }
 
 ["ui"]
 name = "原生界面"
